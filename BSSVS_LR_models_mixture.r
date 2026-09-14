@@ -35,7 +35,7 @@ BSSVS.data <- list(
   b_p = probPars$b
 )
 
-marg_mixture.model <- cmdstan_model("stan/variable_selection_marginalisation.stan")
+marg_mixture.model <- cmdstan_model("stan/BSSVS_LR_models_mixture.stan")
 # system.time(
 #   MAP <- marg_mixture.model$optimize(data = BSSVS.data, init=0)
 # )

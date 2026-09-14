@@ -36,7 +36,7 @@ BSSVS.data <- list(
 )
 
 marg_mixture.model <- cmdstan_model(
-  "stan/BSSVS_LR_models_mixture_optimized_reduce.stan",
+  "stan/BSSVS_LR_models_mixture_optimized.stan",
   cpp_options = list(stan_threads = TRUE)
 )
 # system.time(
