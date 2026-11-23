@@ -90,3 +90,20 @@ print(data.frame(
   true_beta_mean = simu_data$true.betas * true.p,
   beta_hat = beta.hat
 ))
+
+# --- Gerar Gráfico BSSVS ---
+source("plot_bssvs.r")
+pred_names <- colnames(simu_data$X) # ou paste0("X", 1:simu_data$P)
+res_plot <- plot_bssvs(
+  predictor_names = pred_names,
+  betas = marg_BSSVS.posterior$draws("beta", format = "draws_matrix"),
+  gammas = marg_BSSVS.posterior$draws("gamma", format = "draws_matrix"),
+  prior_prob = Q, # probabilidade a priori de inclusão (ou prob_zero = 0.5)
+  BFs = c(3, 50), # linhas de corte de evidência substancial e decisiva
+  title = "BSSVS - Mistura de Normais (Normal Mixture)",
+  export = TRUE, # TRUE para gerar PDF/PNG pronto para o LaTeX do TCC
+  file_name = "bssvs_normal_mixture_plot",
+  file_format = "pdf"
+)
+# Tabela consolidada com PIP, Bayes Factors e estimativas condicionais
+print(res_plot$summary)

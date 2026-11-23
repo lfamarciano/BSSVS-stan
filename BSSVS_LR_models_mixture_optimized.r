@@ -103,3 +103,24 @@ print(data.frame(
   true_beta_mean = simu_data$true.betas * true.p,
   beta_hat = beta.hat
 ))
+
+# --- Gerar Gráfico BSSVS ---
+source("plot_bssvs.r")
+# Extrai os modelos amostrados e reconstrói a matriz binária gamma (iterações x P)
+models <- as.vector(marg_mixture.posterior$draws("model_index", format = "draws_matrix"))
+gammas <- BSSVS.data$indicators[models, ]
+betas <- marg_mixture.posterior$draws("beta", format = "draws_matrix")
+pred_names <- colnames(simu_data$X)
+res_plot <- plot_bssvs(
+  predictor_names = pred_names,
+  betas = betas,
+  gammas = gammas,
+  prior_prob = Q,
+  BFs = c(3, 50),
+  title = "BSSVS - Mistura de Modelos (Models Mixture)",
+  export = TRUE,
+  file_name = "bssvs_models_mixture_plot",
+  file_format = "pdf"
+)
+# Imprime o resumo numérico com PIP, BF e Betas Condicionais
+print(res_plot$summary)
