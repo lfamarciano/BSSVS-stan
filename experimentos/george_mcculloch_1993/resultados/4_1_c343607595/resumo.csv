@@ -1,0 +1,7 @@
+"problema","metodo","N","P","seed_mcmc","stan_md5","amostras","modelos_visitados","visitados_uma_vez","modelo_real","visitas_modelo_real","modelo_modal","proporcao_modal","segundos_amostragem","divergencias","limite_profundidade","rhat_max","parametro_rhat_max","ess_bulk_min"
+1,"normal_mixture",60,5,4111,"1e70c5487fbd6182628099c999ec39e9",5000,32,1,"g00011",1118,"g00001",0.268,2.99,0,0,1.00129058603774,"beta[2]",2970.89965094449
+1,"models_mixture_optimized",60,5,4112,"357d274c5e913b44ecc0283cde9c8814",5000,24,3,"g00011",2656,"g00011",0.5312,5.47,0,0,1.00911888397171,"gamma_prob[4,2]",434.281163363561
+1,"models_mixture_optimized_map_rect",60,5,4112,"1c66f9c30e3f4a721d4e671b7cbb815f",5000,24,2,"g00011",2701,"g00011",0.5402,50.22,0,0,1.01219601773647,"gamma_prob[4,2]",302.499172738443
+2,"normal_mixture",60,5,4121,"1e70c5487fbd6182628099c999ec39e9",5000,32,0,"g00011",636,"g00001",0.139,3.67,0,0,1.00356109558128,"beta[3]",1458.89263475113
+2,"models_mixture_optimized",60,5,4122,"357d274c5e913b44ecc0283cde9c8814",5000,30,0,"g00011",1502,"g00011",0.3004,8.27,0,0,1.01254104168688,"beta[4]",369.933661583249
+2,"models_mixture_optimized_map_rect",60,5,4122,"1c66f9c30e3f4a721d4e671b7cbb815f",5000,30,2,"g00011",1441,"g00011",0.2882,78.59,0,0,1.01155628444207,"beta[4]",336.812957958427
