@@ -114,8 +114,7 @@
 % Escreva os agradecimentos aqui.
 
 \chapter*{Resumo}
-\noindent\textit{[Escreva o resumo em um parágrafo, com objetivo, método,
-principais resultados e conclusão.]}
+\noindent Na regressão linear com $P$ preditores, há $2^P$ subconjuntos possíveis. A seleção bayesiana de variáveis permite quantificar a incerteza sobre quais preditores incluir por meio de probabilidades a posteriori. Neste trabalho, implementamos em Stan as formulações de George e McCulloch e de Kuo e Mallick. Marginalizamos os indicadores de inclusão para amostrar apenas os parâmetros contínuos. A partir dessas amostras, estimamos as probabilidades a posteriori de cada subconjunto e as probabilidades de inclusão de cada preditor. Reproduzimos dois experimentos simulados de George e McCulloch, comparamos os tempos de ajuste das versões seriais e paralelas ao variar o número de observações e de preditores e aplicamos as duas formulações a dados de diabetes sob diferentes prioris de inclusão. 
 
 \medskip
 \noindent\textbf{Palavras-chave}\enspace Seleção bayesiana de variáveis.
@@ -123,7 +122,7 @@ Marginalização. Regressão linear. Stan.
 
 \begin{otherlanguage}{english}
 \chapter*{Abstract}
-\noindent\textit{[Write the English version of the abstract here.]}
+\noindent In linear regression with $P$ predictors, there are $2^P$ possible subsets. Bayesian variable selection uses posterior probabilities to quantify uncertainty about which predictors to include. We implemented the formulations of George and McCulloch and of Kuo and Mallick in Stan. We marginalized the inclusion indicators so that only the continuous parameters were sampled. From these draws, we estimated posterior inclusion probabilities for individual predictors and posterior probabilities for predictor subsets. We replicated two simulation experiments by George and McCulloch, compared fitting times for serial and parallel implementations across different numbers of observations and predictors, and applied both formulations to diabetes data under different inclusion priors.
 
 \medskip
 \noindent\textbf{Keywords}\enspace Bayesian variable selection.
@@ -543,7 +542,7 @@ O código completo das implementações em Stan e dos experimentos em R pode ser
 \chapter{Experimentos e resultados}
 \label{cap:experimentos}
 
-Nos experimentos com dados simulados, avaliamos a seleção de covariáveis em situações em que conhecemos os efeitos usados para gerar a resposta. O experimento de escalabilidade mede como o tempo de ajuste varia com o número de observações e de covariáveis. Na aplicação aos dados de diabetes, comparamos as probabilidades de inclusão obtidas com as duas formulações e diferentes prioris.
+Nessa seção, detalhamos os experimentos feitos, que testam os modelos propostos de três diferentes formas. Nos experimentos com dados simulados buscamos reproduzir os experimentos de George e McCulloch. Nesse caso, avaliamos a seleção de covariáveis em situações em que conhecemos os efeitos usados para gerar a resposta. O experimento de escalabilidade mede como o tempo de ajuste varia com o número de observações e de covariáveis. E por fim, na aplicação aos dados de diabetes, comparamos as probabilidades de inclusão obtidas com as duas formulações e diferentes prioris.
 
 Nas comparações, usamos o nome \emph{mistura de normais} para as implementações da formulação de George e McCulloch, pois a marginalização da inclusão produz uma priori formada por componentes normais. Usamos \emph{mistura de modelos} para as implementações da formulação de Kuo e Mallick, em que a verossimilhança marginal combina as verossimilhanças dos diferentes subconjuntos.
 
@@ -552,7 +551,7 @@ Nas comparações, usamos o nome \emph{mistura de normais} para as implementaç�
 
 Reproduzimos o desenho dos Exemplos 4.1 e 4.2 de George e McCulloch \cite[seção 4]{george1993}. O primeiro permite avaliar como a colinearidade afeta a seleção. O segundo examina se a abordagem identifica subconjuntos promissores entre muitas covariáveis e como essa seleção varia com a calibração de $\tau_j$ e $c_j$. Em ambos, geramos novas realizações dos dados a partir das equações do artigo e usamos a priori uniforme sobre os subconjuntos.
 
-Para comparar com o artigo, usamos a proporção de vezes que cada subconjunto foi sorteado, com o mesmo total de amostras a posteriori por ajuste. As frequências podem variar entre os estudos por diferenças na realização dos dados, na especificação do intercepto e da variância residual e no método de amostragem. Para as probabilidades de inclusão de cada covariável, usamos as estimativas de Rao--Blackwell em \eqref{eq:rao-blackwell-pip}.
+Para comparar com o artigo, usamos a proporção de vezes que cada subconjunto foi sorteado, com o mesmo total de amostras a posteriori por ajuste. As frequências podem variar entre os estudos por diferenças na realização dos dados, na especificação do intercepto e da variância residual e no método de amostragem. Para as probabilidades de inclusão de cada covariável, usamos as estimativas em \eqref{eq:rao-blackwell-pip}.
 
 \subsection{Exemplo 4.1. Seleção na presença de colinearidade}
 
@@ -636,19 +635,179 @@ Usamos a mistura de normais para avaliar como a calibração da priori afeta a r
 
 A Tabela~\ref{tab:gm-exemplo-42} mostra que o número de subconjuntos distintos diminuiu ao passar pelas quatro calibrações, tanto no artigo quanto na reprodução. Na Figura~\ref{fig:gm-exemplo-42}, cada ponto representa um subconjunto sorteado pelo menos uma vez. Nos dois primeiros painéis, os sorteios se espalham por mais de 22 mil subconjuntos. Nos dois últimos, uma parte maior dos sorteios se concentra em poucos subconjuntos.
 
-Com a calibração $(10,100)$, o subconjunto gerador foi o mais frequente nos dois estudos, com $2.422$ sorteios na reprodução ($8{,}07\%$) e $2.457$ no artigo ($8{,}19\%$). Os subconjuntos seguintes diferiram. O segundo mais frequente excluiu $X_{29}$ na reprodução e $X_{30}$ no artigo. Com $(1,5)$, o subconjunto gerador também teve contagens próximas nos dois estudos, com $52$ sorteios na reprodução e $51$ no artigo. Ele ficou em segundo lugar na reprodução e em primeiro no artigo.
+Com a calibração $(10,100)$, o subconjunto gerador foi o mais frequente nos dois estudos, com $2.422$ sorteios na reprodução ($8{,}07\%$) e $2.457$ no artigo ($8{,}19\%$). Os subconjuntos seguintes ficaram diferentes. O segundo mais frequente excluiu $X_{29}$ na reprodução e $X_{30}$ no artigo. Com $(1,5)$, o subconjunto gerador também teve contagens próximas nos dois estudos, com $52$ sorteios na reprodução e $51$ no artigo. Ele ficou em segundo lugar na reprodução e em primeiro no artigo.
 
-Com $(10,500)$, o subconjunto gerador apareceu $461$ vezes na reprodução, abaixo das $2.422$ ocorrências com $(10,100)$. Nesse ajuste, o maior $\widehat R$ foi $1{,}131$ e o tamanho efetivo mínimo da amostra foi de aproximadamente $21$. Esses diagnósticos indicam mistura lenta das cadeias, de modo que as frequências dessa calibração devem ser interpretadas com cautela.
+% Com $(10,500)$, o subconjunto gerador apareceu $461$ vezes na reprodução, abaixo das $2.422$ ocorrências com $(10,100)$. Nesse ajuste, o maior $\widehat R$ foi $1{,}131$ e o tamanho efetivo mínimo da amostra foi de aproximadamente $21$. Esses diagnósticos indicam mistura lenta das cadeias, de modo que as frequências dessa calibração devem ser interpretadas com cautela.
 
 \section{Eficiência e escalabilidade}
-% Apresente o objetivo, os cenários comparados e os resultados dos tempos de ajuste.
+\label{sec:experimento-escalabilidade}
+
+O objetivo deste experimento foi medir quanto tempo leva para ajustar as duas formulações à medida que aumentamos o número de observações ou de covariáveis. Também avaliamos se as versões otimizadas e paralelas da Seção~\ref{sec:otimizacao-stan} reduzem o tempo necessário para obter as amostras da posteriori.
+
+A Tabela~\ref{tab:implementacoes-escalabilidade} reúne as cinco implementações comparadas e os nomes usados no gráfico de tempos.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Implementações comparadas no experimento de escalabilidade.}
+  \label{tab:implementacoes-escalabilidade}
+  \small
+  \begin{tabular}{@{}p{0.22\textwidth}p{0.34\textwidth}p{0.36\textwidth}@{}}
+    \toprule
+    Formulação & Nome no gráfico & Como é feito o cálculo \\
+    \midrule
+    Kuo e Mallick & Mistura de modelos direta & Avaliação serial de cada subconjunto. \\
+    Kuo e Mallick & Mistura de modelos otimizada & Avaliação serial dos subconjuntos de forma vetorizada. \\
+    Kuo e Mallick & Mistura de modelos otimizada paralela & Avaliação vetorizada de blocos de subconjuntos com \texttt{map\_rect}. \\
+    \addlinespace
+    George e McCulloch & Mistura de normais & Avaliação serial da verossimilhança. \\
+    George e McCulloch & Mistura de normais paralela & Avaliação de blocos de observações com \texttt{reduce\_sum}. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Desenho do experimento}
+
+Geramos uma base sintética com $65.536$ observações e $60$ preditores normais padrão independentes. Somente os três primeiros preditores tinham efeito na resposta, com coeficientes sorteados de uma normal de média zero e desvio-padrão $2$. O intercepto era $1{,}5$, e os erros eram normais independentes de desvio-padrão $2$. Para cada cenário, usamos as primeiras $n$ observações e os primeiros $P$ preditores dessa mesma base. Todos os ajustes usaram a priori uniforme sobre os subconjuntos. Para as duas versões da mistura de normais, fixamos $\tau_j=0{,}1$ e $c_j=10$.
+
+Na primeira série de cenário para os testes, fixamos $P=6$ e variamos $n$ entre $128$, $512$, $1.024$, $8.192$ e $65.536$. Na segunda, fixamos $n=512$ e variamos $P$ entre $6$, $9$, $12$, $14$, $16$, $24$ e $60$. Na grade planejada, a mistura de modelos direta foi incluída até $P=14$, e suas duas versões otimizadas até $P=16$. Em $P=24$ e $P=60$, a comparação foi entre as duas versões da mistura de normais.
+
+O tempo de ajuste foi medido em segundos, do início da amostragem até o término da gravação das amostras. Cada ajuste usou quatro cadeias, com duas executadas simultaneamente, $1.000$ iterações de aquecimento e $1.000$ amostras posteriores por cadeia. Nas variantes paralelas, testamos uma, duas e quatro threads por cadeia. Os testes foram feitos no mesmo computador, com Windows 11 e oito processadores lógicos. A compilação dos modelos foi feita antes da medição. Foram feitas três repetições por combinação de tamanho dos dados, implementação e número de threads.
+
+\subsection{Resultados da amostragem}
+
+A Tabela~\ref{tab:tempo-amostragem} apresenta as medianas dos tempos de ajuste. A Figura~\ref{fig:tempo-amostragem} mostra como os tempos variam com $n$ e $P$.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tempo mediano de ajuste em segundos.}
+  \label{tab:tempo-amostragem}
+  \small
+  \begin{tabular}{rrrrrrr}
+    \toprule
+    & & \multicolumn{3}{c}{Mistura de modelos} & \multicolumn{2}{c}{Mistura de normais} \\
+    \cmidrule(lr){3-5}\cmidrule(lr){6-7}
+    $n$ & $P$ & Direta & Otimizada & \shortstack{Otimizada\\paralela} & Serial & Paralela \\
+    \midrule
+    128    & 6  & 135,41   & 8,06      & 47,61     & 1,62   & 7,94 \\
+    512    & 6  & 754,81   & 14,92     & 85,69     & 1,88   & 19,09 \\
+    1.024  & 6  & 2.211,61 & 17,16     & 99,31     & 2,14   & 20,90 \\
+    8.192  & 6  & \textemdash & 105,89 & 263,86    & 16,98  & 28,97 \\
+    65.536 & 6  & \textemdash & 71,61  & 552,28    & 203,78 & 107,34 \\
+    \addlinespace
+    512    & 9  & \textemdash & 85,15     & 495,32    & 2,50 & 32,77 \\
+    512    & 12 & \textemdash & 1.428,48  & 6.091,56 & 2,75 & 35,57 \\
+    512    & 14 & \textemdash & 6.344,36  & \textemdash & 3,20 & 39,99 \\
+    512    & 16 & \textemdash & 28.121,55 & \textemdash & 3,77 & 58,64 \\
+    512    & 24 & \textemdash & \textemdash & \textemdash & 2,96 & 35,56 \\
+    512    & 60 & \textemdash & \textemdash & \textemdash & 6,33 & 107,39 \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip
+  {\footnotesize As variantes paralelas usam quatro threads por cadeia. Os traços indicam combinações fora da grade.}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \graphicspath{{figuras/}{tcc/figuras/}}
+  \includegraphics[width=\textwidth]{escalabilidade_amostragem.pdf}
+  \caption{Tempo mediano de ajuste com a variação de $n$ e de $P$, em escala logarítmica no eixo do tempo. As variantes paralelas usam quatro threads por cadeia.}
+  \label{fig:tempo-amostragem}
+\end{figure}
+
+Com seis covariáveis, a versão otimizada serial da mistura de modelos foi mais rápida que a direta nos três tamanhos em que ambas foram medidas. Nas comparações com três repetições, ela teve tempos menores que a variante paralela em todos os cenários comparáveis.
+
+Na mistura de normais, a versão serial foi mais rápida que a paralela nos quatro primeiros tamanhos de amostra. Em $n=65.536$, a versão serial levou $203{,}78$ segundos. A versão paralela levou $107{,}34$ segundos com quatro threads. Esse resultado evidencia que para valores grandes de $N$ é versão paralela é mais eficiente.
+
+Com $n=512$ fixo, o tempo da mistura de modelos otimizada serial passou de $14{,}92$ segundos em $P=6$ para $28.121{,}55$ segundos em $P=16$, cerca de $7$ horas e $49$ minutos. O crescimento é compatível com a soma sobre $2^P$ subconjuntos a cada avaliação da verossimilhança. A versão paralela com 4 threads não apresentou melhora nos tempos de ajuste. Enquanto isso, a versão serial da mistura de normais foi a mais rápida, levando apenas $6{,}33$ segundos em $P=60$.
+
+% Os diagnósticos de amostragem também variaram entre as implementações. Em $n=65.536$ e $P=6$, a mistura de modelos otimizada serial atingiu o limite de profundidade do amostrador em $11.956$ das $12.000$ iterações posteriores das três repetições. A variante paralela com quatro threads registrou $167$ transições divergentes nesse cenário. As duas versões da mistura de normais tiveram zero divergências e zero transições no limite de profundidade nos cenários testados. Esses resultados ajudam a interpretar o tempo de ajuste junto com o comportamento da amostragem.
 
 \section{Aplicação aos dados de diabetes}
-% Apresente o objetivo, os dados, as configurações comparadas e os resultados de inclusão.
+\label{sec:experimento-diabetes}
+
+Esta aplicação avalia como a escolha da formulação e da priori de inclusão afeta a seleção de covariáveis em dados reais. Usamos a base \texttt{diabetes}, usada em um exemplo de seleção bayesiana de variáveis \cite[seção 2.1.2]{vandenbergh2026}. Obtivemos os dados por meio do pacote \texttt{FWDselect} do R.\footnote{\href{https://search.r-project.org/CRAN/refmans/FWDselect/html/diabetes.html}{Documentação da base \texttt{diabetes} no CRAN}.}
+
+\subsection{Dados e desenho da análise}
+
+A base reúne $442$ pacientes com diabetes. A resposta é uma medida quantitativa da progressão da doença um ano após a avaliação inicial. Os dez preditores incluem idade (\texttt{age}), sexo (\texttt{sex}), índice de massa corporal (\texttt{bmi}), pressão arterial média (\texttt{map}) e seis medidas séricas (\texttt{tc}, \texttt{ldl}, \texttt{hdl}, \texttt{tch}, \texttt{ltg} e \texttt{glu}) \cite[seção 2.1.2]{vandenbergh2026}. Padronizamos os preditores para média zero e desvio-padrão um.
+
+Ajustamos a mistura de normais e a mistura de modelos otimizada serial. Na mistura de normais, usamos a calibração semiautomática do artigo de George e McCulloch \cite[seção 2.2]{george1993}. Fixamos $\tau_j$ no erro-padrão do coeficiente de mínimos quadrados no modelo completo e usamos $c_j=5$ para todos os preditores. Na mistura de modelos, a normal a priori de cada coeficiente tem desvio-padrão $5$ na escala do ajuste, conforme a Seção~\ref{sec:marginal-mistura-modelos}.
+
+Para cada formulação, comparamos quatro escolhas da priori de $\boldsymbol{\gamma}$, apresentadas na Seção~\ref{sec:prioris-inclusao}.
+
+\begin{itemize}
+  \item \emph{Uniforme sobre os subconjuntos.} Atribuímos a mesma probabilidade a cada um dos $2^{10}=1.024$ subconjuntos.
+  \item \emph{Independente.} Usamos $q_j=1-2^{-1/10}$ para todos os preditores, de modo que o subconjunto vazio tenha probabilidade a priori de $50\%$.
+  \item \emph{Uniforme no tamanho.} Atribuímos a mesma probabilidade a cada tamanho de $0$ a $10$ e dividimos essa massa igualmente entre os subconjuntos daquele tamanho.
+  \item \emph{Tamanho parcimonioso.} Usamos pesos de tamanho proporcionais a $r^m$, com $r\approx 0{,}500245$ escolhido para dar probabilidade a priori de $50\%$ ao subconjunto vazio.
+\end{itemize}
+
+Cada combinação foi ajustada com quatro cadeias e $1.000$ iterações de aquecimento por cadeia e usamos $4.000$ amostras por cadeia. Para estimar as probabilidades dos subconjuntos e as PIPs, usamos as médias em \eqref{eq:rao-blackwell-subconjunto} e \eqref{eq:rao-blackwell-pip}.
+
+\subsection{Probabilidades de inclusão e subconjuntos}
+
+A Figura~\ref{fig:diabetes-pip} compara as PIPs para as duas formulações nas quatro prioris. O índice de massa corporal teve PIP superior a $99{,}99\%$ nos oito ajustes. A pressão arterial média e a medida sérica \texttt{ltg}, assim como o índice de massa corporal, aparecem no subconjunto mais provável em todas as combinações.
+
+\begin{figure}[!htbp]
+  \centering
+  \graphicspath{{../experimentos/diabetes/resultados/}{experimentos/diabetes/resultados/}}
+  \includegraphics[width=0.95\textwidth]{pip.pdf}
+  \caption{Probabilidades a posteriori de inclusão nos dados de diabetes, por formulação e priori de inclusão.}
+  \label{fig:diabetes-pip}
+\end{figure}
+
+Sob a priori independente, uma PIP que destaca por ter ficado bem diferente entre as duas formulações, foi a do preditor \texttt{hdl}. A PIP de \texttt{hdl} foi de $2{,}15\%$ na mistura de normais e de $66{,}27\%$ na mistura de modelos. A hipótese que explica essa diferença é que, na mistura de normais, a exclusão concentra o coeficiente perto de zero, enquanto, na mistura de modelos, ela fixa o efeito em zero na regressão. Essas duas formas de representar a exclusão dão interpretações diferentes ao evento de inclusão.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Subconjunto mais provável e tamanho posterior esperado nos dados de diabetes.}
+  \label{tab:diabetes-subconjuntos}
+  \small
+  \begin{tabular}{@{}lllrr@{}}
+    \toprule
+    Mistura & Priori & Subconjunto mais provável &
+      \shortstack{Probabilidade\\(\%)} & $\mathbb{E}[M\mid X,\mathbf{y}]$ \\
+    \midrule
+    Normais & Uniforme & \texttt{sex, bmi, map, ltg} & 15,74 & 5,28 \\
+            & Independente & \texttt{bmi, map, ltg} & 27,48 & 2,87 \\
+            & Uniforme no tamanho & \texttt{sex, bmi, map, ltg} & 12,46 & 5,91 \\
+            & Tamanho parcimonioso & \texttt{sex, bmi, map, ltg} & 25,83 & 4,32 \\
+    \addlinespace
+    Modelos & Uniforme & \texttt{sex, bmi, map, tc, ldl, ltg} & 24,87 & 6,12 \\
+            & Independente & \texttt{sex, bmi, map, hdl, ltg} & 53,74 & 4,68 \\
+            & Uniforme no tamanho & \texttt{sex, bmi, map, tc, ldl, ltg} & 17,72 & 6,57 \\
+            & Tamanho parcimonioso & \texttt{sex, bmi, map, hdl, ltg} & 27,51 & 5,94 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Na Tabela~\ref{tab:diabetes-subconjuntos}, o tamanho posterior esperado é maior na mistura de modelos para as quatro prioris. A priori independente produziu o menor tamanho esperado em ambas as formulações. Nessa configuração, o subconjunto de maior probabilidade tem três covariáveis na mistura de normais e cinco na mistura de modelos. A mesma configuração deu ao subconjunto mais provável da mistura de modelos $53{,}74\%$ da massa posterior.
+
+% Na mistura de modelos com a priori por tamanho parcimonioso, os dois subconjuntos mais prováveis ilustram a incerteza sobre as medidas séricas. Ambos incluem \texttt{sex}, \texttt{bmi}, \texttt{map} e \texttt{ltg}. O primeiro acrescenta \texttt{hdl} e tem probabilidade de $27{,}51\%$, e o segundo acrescenta \texttt{tc} e \texttt{ldl} e tem $20{,}66\%$. A correlação amostral entre \texttt{tc} e \texttt{ldl} é de $0{,}897$.
+
+\subsection{Coeficientes condicionais à inclusão}
+
+A Figura~\ref{fig:diabetes-efeitos-indep} mostra as PIPs e os coeficientes condicionais à inclusão sob a priori independente. No painel de coeficientes, os pontos indicam as médias a posteriori e os traços horizontais, os intervalos de credibilidade de $95\%$, calculados nas amostras em que a covariável foi incluída. No painel de PIPs, a linha tracejada indica o fator de Bayes igual a $3$ e a linha contínua indica o fator de Bayes igual a $50$.
+
+\begin{figure}[!htbp]
+  \centering
+  \graphicspath{{../experimentos/diabetes/resultados/plots/}{experimentos/diabetes/resultados/plots/}}
+  \includegraphics[width=\textwidth]{mistura_de_normais_independente.pdf}\par\medskip
+  \includegraphics[width=\textwidth]{mistura_de_modelos_independente.pdf}
+  \caption{PIPs e coeficientes condicionais à inclusão sob a priori independente, na mistura de normais (acima) e na mistura de modelos (abaixo). Os coeficientes estão em pontos da resposta por desvio-padrão do preditor.}
+  \label{fig:diabetes-efeitos-indep}
+\end{figure}
+
+O coeficiente de \texttt{bmi}, condicionado à inclusão, teve estimativas próximas nas duas formulações. Na mistura de normais, a média foi de $25{,}7$ pontos da resposta por desvio-padrão do preditor, com intervalo de credibilidade de $95\%$ de $19{,}5$ a $32{,}0$. Na mistura de modelos, a média foi de $26{,}1$, com intervalo de $19{,}4$ a $33{,}1$. Assim, o índice de massa corporal reuniu alta probabilidade de inclusão e coeficientes estimados semelhantes nos dois ajustes.
 
 \chapter{Conclusão}
 \label{cap:conclusao}
-% Retome os objetivos e discuta os limites observados nos experimentos.
+
+A marginalização permitiu ajustar em Stan as formulações de George e McCulloch e de Kuo e Mallick e recuperar as probabilidades a posteriori de inclusão e dos subconjuntos. Nos experimentos simulados, a introdução de um preditor colinear reduziu a probabilidade de inclusão do preditor usado para gerar a resposta nas duas formulações. No exemplo com $60$ preditores, a mistura de normais recuperou o subconjunto gerador como o mais provável com a mesma calibração que o colocou em primeiro lugar no artigo.
+
+A otimização serial reduziu o tempo de ajuste da mistura de modelos, mas a necessidade de avaliar $2^P$ subconjuntos limitou o número de covariáveis que pudemos testar. A mistura de normais pôde ser ajustada com $60$ preditores e se beneficiou da paralelização no maior tamanho amostral testado.
+
+Nos dados de diabetes, o índice de massa corporal, a pressão arterial média e a medida sérica \texttt{ltg} apareceram no subconjunto mais provável em todos os ajustes. Para outros preditores, as probabilidades de inclusão variaram com a formulação e a priori, o que mostra a importância de comparar essas escolhas ao interpretar a seleção.
 
 {\setlength{\labelsep}{0pt}
 \begin{thebibliography}{}
@@ -660,6 +819,12 @@ CASELLA, G.; ROBERT, C. P.
 Rao-Blackwellisation of sampling schemes.
 \textit{Biometrika}, v. 83, n. 1, p. 81--94, 1996.
 \url{https://doi.org/10.1093/biomet/83.1.81}.
+
+% \bibitem[Efron et al., 2004]{efron2004}
+% EFRON, B.; HASTIE, T.; JOHNSTONE, I.; TIBSHIRANI, R.
+% Least angle regression.
+% \textit{The Annals of Statistics}, v. 32, n. 2, p. 407--499, 2004.
+% \url{https://doi.org/10.1214/009053604000000067}.
 
 \bibitem[George; McCulloch, 1993]{george1993}
 GEORGE, E. I.; MCCULLOCH, R. E.
@@ -688,6 +853,12 @@ STAN DEVELOPMENT TEAM.
 Capítulo Latent Discrete Parameters.
 Disponível em: \url{https://mc-stan.org/docs/2_39/stan-users-guide/latent-discrete.html}.
 Acesso em: 27 nov. 2026.
+
+\bibitem[Van den Bergh et al., 2026]{vandenbergh2026}
+VAN DEN BERGH, D.; CLYDE, M. A.; RAFTERY, A. E.; MARSMAN, M.
+Reversible Jump MCMC With No Regrets: Bayesian Variable Selection Using Mixtures of Mutually Singular Distributions.
+\textit{arXiv}, arXiv:2604.27791v1, 2026.
+\url{https://arxiv.org/pdf/2604.27791v1}.
 
 \end{thebibliography}
 }
