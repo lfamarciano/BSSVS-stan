@@ -1,0 +1,698 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english,brazilian]{babel}
+\usepackage{mathptmx}
+\usepackage[left=3cm,right=2cm,top=3cm,bottom=2cm,headheight=14pt,headsep=14pt]{geometry}
+\usepackage{indentfirst}
+\usepackage{setspace}
+\usepackage{amsmath,amssymb}
+% Fontes gregas em negrito para os vetores escritos com \boldsymbol.
+\SetSymbolFont{letters}{bold}{OML}{cmm}{b}{it}
+\SetSymbolFont{operators}{bold}{OT1}{cmr}{bx}{n}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+% Dados da capa e da folha de rosto.
+\newcommand{\instituicaotcc}{Fundação Getúlio Vargas}
+\newcommand{\escolatcc}{Escola de Matemática Aplicada}
+\newcommand{\cursotcc}{Ciência de Dados e Inteligência Artificial}
+\newcommand{\autortcc}{Luís Felipe de Abreu Marciano}
+\newcommand{\titulotcc}{Abordagem marginalizada da seleção de variáveis por busca estocástica bayesiana~(BSSVS)}
+\newcommand{\orientadortcc}{Luiz Max Carvalho}
+\newcommand{\cidadetcc}{Rio de Janeiro}
+\newcommand{\anotcc}{2026}
+
+\hypersetup{pdftitle={\titulotcc},pdfauthor={\autortcc}}
+\urlstyle{same}
+\onehalfspacing
+\setlength{\parindent}{1.25cm}
+\setcounter{tocdepth}{2}
+\addto\captionsbrazilian{%
+  \renewcommand{\bibname}{Referências}%
+  \renewcommand{\listfigurename}{Lista de figuras}%
+}
+
+% Títulos compactos e número de página no alto à direita.
+\makeatletter
+% O rótulo de \bibitem fornece a chamada autor-data.
+\renewcommand{\@cite}[2]{(#1\if@tempswa, #2\fi)}
+\let\@cite@ofmt\@firstofone
+\renewcommand{\@biblabel}[1]{}
+
+\renewcommand{\@makechapterhead}[1]{%
+  {\parindent=0pt\raggedright\normalfont\Large\bfseries
+    \ifnum\c@secnumdepth>\m@ne \thechapter\enspace\fi
+    #1\par\nobreak\vskip 1.5\baselineskip}%
+}
+\renewcommand{\@makeschapterhead}[1]{%
+  {\parindent=0pt\centering\normalfont\Large\bfseries
+    #1\par\nobreak\vskip 1.5\baselineskip}%
+}
+\newcommand{\ps@tcc}{%
+  \def\@oddhead{\hfil\normalfont\small\thepage}%
+  \let\@evenhead\@oddhead
+  \let\@oddfoot\@empty
+  \let\@evenfoot\@empty
+}
+\let\ps@plain\ps@empty
+\newcommand{\iniciartexto}{%
+  \clearpage
+  \let\ps@plain\ps@tcc
+  \pagestyle{tcc}%
+}
+\makeatother
+
+\begin{document}
+\pagestyle{empty}
+
+% Capa.
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \singlespacing
+  \centering
+  {\large\bfseries
+    \MakeUppercase{\instituicaotcc}\par
+    \MakeUppercase{\escolatcc}\par}
+  \vspace{0.4em}
+  \cursotcc\par
+  \vfill
+  {\bfseries\MakeUppercase{\autortcc}\par}
+  \vfill
+  {\large\bfseries\MakeUppercase{\titulotcc}\par}
+  \vfill
+  \cidadetcc\par
+  \anotcc\par
+\end{titlepage}
+
+% Folha de rosto. A contagem das páginas começa aqui.
+\pagenumbering{arabic}
+\hypersetup{pageanchor=true}
+{\singlespacing
+  \centering
+  {\bfseries\MakeUppercase{\autortcc}\par}
+  \vfill
+  {\large\bfseries\MakeUppercase{\titulotcc}\par}
+  \vfill
+  \noindent\hfill\begin{minipage}{0.55\textwidth}
+    Trabalho de Conclusão de Curso apresentado à \escolatcc{} (FGV/EMAp)
+    como requisito parcial para a obtenção do grau de bacharel em \cursotcc.
+
+    \medskip
+    \noindent\textbf{Orientador}\enspace\orientadortcc
+  \end{minipage}\par
+  \vfill
+  \cidadetcc\par
+  \anotcc\par
+  \clearpage
+}
+
+% Descomente se quiser incluir agradecimentos.
+% \chapter*{Agradecimentos}
+% Escreva os agradecimentos aqui.
+
+\chapter*{Resumo}
+\noindent\textit{[Escreva o resumo em um parágrafo, com objetivo, método,
+principais resultados e conclusão.]}
+
+\medskip
+\noindent\textbf{Palavras-chave}\enspace Seleção bayesiana de variáveis.
+Marginalização. Regressão linear. Stan.
+
+\begin{otherlanguage}{english}
+\chapter*{Abstract}
+\noindent\textit{[Write the English version of the abstract here.]}
+
+\medskip
+\noindent\textbf{Keywords}\enspace Bayesian variable selection.
+Marginalization. Linear regression. Stan.
+\end{otherlanguage}
+
+{\singlespacing
+  % Descomente as listas depois de inserir figuras e tabelas.
+  % \listoffigures
+  % \listoftables
+  \tableofcontents
+  \clearpage
+}
+
+\iniciartexto
+
+\chapter{Introdução}
+\label{cap:introducao}
+
+Dado um conjunto de $P$ preditores disponíveis para um modelo de regressão, um desafio central consiste em encontrar os subconjuntos que melhor se adequam aos dados em um espaço de $2^P$ escolhas possíveis. Especialmente em aplicações estatísticas com dados limitados e/ou muitas covariáveis ($P \geq n$, onde $n$ é o número de observações), é fundamental um modelo parcimonioso, a fim de evitar o sobreajuste e garantir estimativas mais precisas.
+
+Uma possível solução para esse problema de seleção de variáveis envolve fazer uma avaliação exaustiva de todos os $2^P$ modelos possíveis usando algum critério de avaliação, como o \textit{Akaike Information Criterion} (AIC). No entanto, existem \textit{frameworks} de Busca Estocástica Bayesiana por Seleção de Variáveis (BSSVS) que não só contornam a complexidade computacional de se avaliar $2^P$ modelos (se $P=30$ já são mais de 1bi de modelos possíveis), mas também proporcionam os benefícios de uma abordagem Bayesiana, tais como a quantificação de incerteza de forma natural, tanto para a ordenação dos modelos (\textit{posterior model probabilities}) quanto para a importância das covariáveis via Bayes Factors. 
+
+Esse trabalho tem como tema central o framework de BSSVS citado, aplicado em um problema de regressão linear, tomando como base os artigos \textit{Variable Selection Via Gibbs Sampling} \cite{george1993} e \textit{Variable Selection for Regression Models} \cite{kuo1998}. O primeiro é o que idealiza o modelo de regressão linear com BSSVS e o segundo, como os próprios autores alegam, motivado pelo primeiro trabalho, propõe um método mais simples com o mesmo propósito.
+
+Em particular, este trabalho propõe uma implementação que marginaliza os parâmetros discretos, que são referentes a inclusão ou exclusão das variáveis, podendo ser chamada de uma versão 'Rao-Blackwellizada' do modelo. Essa marginalização não só traz benefícios matemáticos, que serão melhor especificados mais à frente, mas também permite ajustar o modelo na linguagem probabilística Stan, cuja amostragem deve ser feita no espaço dos parâmetros contínuos \cite{stan39guia}. O Stan usa uma variante do \textit{Hamiltonian Monte Carlo} (HMC), um método de Markov Chain Monte Carlo (MCMC) que usa o gradiente da log-densidade para percorrer esse espaço \cite{stan39manual}.
+
+Uma das prioridades deste trabalho é desenvolver e testar implementações otimizadas. Em uma das abordagens, marginalizar o vetor de inclusão envolve somar sobre os $2^P$ subconjuntos possíveis de covariáveis. Como o número de termos dessa soma dobra a cada covariável acrescentada, o custo computacional pode crescer rapidamente.
+
+O Capítulo~\ref{cap:selecao} apresenta as duas formulações e as prioris de inclusão. O Capítulo~\ref{cap:implementacao} descreve a marginalização e a implementação em Stan. O Capítulo~\ref{cap:experimentos} apresenta os objetivos, o desenho e os resultados dos experimentos. O Capítulo~\ref{cap:conclusao} reúne as conclusões do trabalho.
+
+\section{Objetivo}
+
+O objetivo deste trabalho é implementar em Stan duas formulações marginalizadas de seleção bayesiana de variáveis para regressão linear, avaliar a seleção de covariáveis em dados sintéticos e reais e comparar o desempenho computacional das implementações.
+
+\chapter{Seleção bayesiana de variáveis}
+\label{cap:selecao}
+
+Em uma regressão linear com vários preditores disponíveis, queremos identificar quais deles contribuem para explicar a resposta. A escolha do subconjunto importa tanto para a interpretação do modelo quanto para sua capacidade de ajustar os dados. Quando diferentes subconjuntos explicam os dados de forma semelhante, também interessa quantificar a incerteza sobre quais covariáveis incluir.
+
+Considere $n$ observações de uma resposta contínua. Para a observação $i$, $y_i$ é a resposta e $\mathbf{x}_i=(x_{i1},\ldots,x_{iP})^\top$ é o vetor com os valores das $P$ covariáveis candidatas. Reunimos as respostas em $\mathbf{y}=(y_1,\ldots,y_n)^\top$ e as covariáveis na matriz $X\in\mathbb{R}^{n\times P}$, cuja $i$-ésima linha é $\mathbf{x}_i^\top$. O modelo linear com todas as covariáveis é dado por
+
+\begin{equation}
+  y_i \mid \mathbf{x}_i,\alpha,\boldsymbol{\beta},\sigma^2
+  \overset{\mathrm{ind.}}{\sim}
+  \mathcal{N}\!\left(\alpha+\mathbf{x}_i^\top\boldsymbol{\beta},\sigma^2\right),
+  \qquad i=1,\ldots,n.
+  \label{eq:regressao-completa}
+\end{equation}
+
+Nessa expressão, $\alpha$ é o intercepto, $\boldsymbol{\beta}=(\beta_1,\ldots,\beta_P)^\top$ é o vetor de coeficientes e $\sigma^2$ é a variância residual. As respostas são independentes dadas as covariáveis e os parâmetros. Neste trabalho, o intercepto é mantido em todos os modelos, inclusive quando nenhuma covariável é selecionada.
+
+Na BSSVS, a escolha das covariáveis faz parte do modelo. A cada covariável $j$ associamos um indicador $\gamma_j$, que vale $1$ quando ela é selecionada e $0$ quando ela é excluída. Assim, cada subconjunto corresponde a uma configuração $\mathbf{g}=(g_1,\ldots,g_P)^\top$ do vetor $\boldsymbol{\gamma}=(\gamma_1,\ldots,\gamma_P)^\top$, no espaço $\mathcal{G}=\{0,1\}^P$. A priori de $\boldsymbol{\gamma}$ expressa as expectativas sobre a inclusão das covariáveis antes de observar as respostas. Após observar os dados, podemos estimar tanto a probabilidade de um subconjunto, $\Pr(\boldsymbol{\gamma}=\mathbf{g}\mid X,\mathbf{y})$, quanto a probabilidade a posteriori de inclusão de uma covariável, $\mathrm{PIP}_j=\Pr(\gamma_j=1\mid X,\mathbf{y})$.
+
+As duas formulações de BSSVS a seguir são as usadas como referência para as implementações propostas. Nelas, o vetor de indicadores representa os mesmos subconjuntos, mas a forma como os indicadores afetam o modelo de regressão acaba sendo diferente.
+
+\section{George e McCulloch (1993)}
+\label{sec:george-mcculloch}
+
+Na formulação de George e McCulloch, o indicador $\gamma_j$ determina a distribuição a priori do coeficiente $\beta_j$. Os autores usam duas distribuições normais centradas em zero, com escalas diferentes \cite{george1993}.
+
+\begin{equation}
+  \beta_j\mid\gamma_j
+  \sim (1-\gamma_j)\,\mathcal{N}(0,\tau_j^2)
+       +\gamma_j\,\mathcal{N}(0,c_j^2\tau_j^2),
+  \qquad \tau_j>0,\quad c_j>1.
+  \label{eq:george-priori-coeficiente}
+\end{equation}
+
+Quando $\gamma_j=0$, a normal tem desvio-padrão $\tau_j$, um valor que deve ser pequeno, escolhido de modo a concentrar a massa em valores próximos de zero. É nesse sentido que a covariável é tratada como excluída. Quando $\gamma_j=1$, o desvio-padrão $c_j\tau_j$ é maior e a priori admite com mais facilidade efeitos afastados de zero. Como os dois componentes são contínuos, a probabilidade de $\beta_j$ ser exatamente zero é nula em ambos os casos.
+
+O modelo original reúne esses coeficientes em uma priori normal multivariada condicional a $\boldsymbol{\gamma}$. Seja $R$ uma matriz de correlação a priori e seja $D_{\boldsymbol{\gamma}}$ a matriz diagonal dos desvios-padrão, cuja entrada $j$ é $\tau_j c_j^{\gamma_j}$. A priori conjunta é
+
+\begin{equation}
+  \boldsymbol{\beta}\mid\boldsymbol{\gamma}
+    \sim \mathcal{N}_P\!\left(
+    \mathbf{0},D_{\boldsymbol{\gamma}} R D_{\boldsymbol{\gamma}}\right).
+  \label{eq:george-priori-conjunta}
+\end{equation}
+
+Com $R$ igual à identidade $I_P$, como na formulação adotada neste trabalho, os coeficientes são independentes a priori dado o vetor de indicadores e cada um segue a distribuição em \eqref{eq:george-priori-coeficiente}.
+
+A distribuição da variável dependente é a mesma de \eqref{eq:regressao-completa}. No artigo, os autores completam a especificação com uma priori gama inversa para $\sigma^2$ condicional a $\boldsymbol{\gamma}$, permitindo que seus hiperparâmetros variem com a configuração de inclusão \cite{george1993}.
+
+As escalas $\tau_j$ e $c_j\tau_j$ determinam a magnitude do efeito de cada componente na mistura de normais da distribuição de $\beta_j$. Como esses são hiperparâmetros, os autores propõem uma escolha semiautomática de $\tau_j$ que usa como referência o erro padrão de $\widehat{\beta}_j$, $\sigma_{\widehat{\beta}_j}$, por mínimos quadrados no modelo completo. No lugar de escolher $\tau_j$ diretamente, é escolhida a razão $\frac{\sigma_{\widehat{\beta}_j}}{\tau_j}$ \cite[seção 2.2]{george1993}. Dessa forma, $\frac{\sigma_{\widehat{\beta}_j}}{\tau_j} = 1$, por exemplo, significa que o desvio padrão da normal pequena da mistura é tão grande quanto o erro padrão do $\widehat{\beta}_j$.
+
+\section{Kuo e Mallick (1998)}
+\label{sec:kuo-mallick}
+
+Na formulação de Kuo e Mallick, o indicador $\gamma_j$ multiplica o coeficiente $\beta_j$ na própria equação de regressão \cite{kuo1998}. O efeito usado para a covariável $j$ é $\beta_j\gamma_j$. Reunindo esses efeitos em um vetor, temos
+
+\begin{equation}
+  \boldsymbol{\vartheta}_{\boldsymbol{\gamma}}
+    =(\beta_1\gamma_1,\ldots,\beta_P\gamma_P)^\top.
+  \label{eq:kuo-coeficientes-efetivos}
+\end{equation}
+
+Com essa mudança, o modelo para a resposta passa a ser
+
+\begin{equation}
+  y_i\mid \mathbf{x}_i,\alpha,\boldsymbol{\beta},
+     \boldsymbol{\gamma},\sigma^2
+    \overset{\mathrm{ind.}}{\sim}
+    \mathcal{N}\!\left(
+      \alpha+\mathbf{x}_i^\top\boldsymbol{\vartheta}_{\boldsymbol{\gamma}},
+      \sigma^2\right),
+  \qquad i=1,\ldots,n.
+  \label{eq:kuo-regressao}
+\end{equation}
+
+Se $\gamma_j=1$, a covariável contribui para a média com $x_{ij}\beta_j$. Se $\gamma_j=0$, sua contribuição é exatamente zero para todo $i$, qualquer que seja o valor de $\beta_j$. Assim, a exclusão atua diretamente sobre o efeito usado na regressão.
+
+Na especificação inicial do artigo, $\boldsymbol{\beta}$, $\boldsymbol{\gamma}$ e $\sigma^2$ são independentes a priori. Os coeficientes recebem uma priori normal multivariada, $\boldsymbol{\beta}\sim\mathcal{N}_P(\boldsymbol{\beta}_0,V_0)$, em que $\boldsymbol{\beta}_0$ e $V_0$ são, respectivamente, a média e a matriz de covariância a priori. Os autores usam uma priori gama inversa para a variância residual e consideram, entre as opções para os indicadores, a priori independente \cite{kuo1998}.
+
+\section{Prioris de $\boldsymbol{\gamma}$}
+\label{sec:prioris-inclusao}
+
+A escolha da priori de $\boldsymbol{\gamma}$ permite dar mais peso a certas regiões do espaço de modelos antes de observar as respostas. O conhecimento prévio sobre o problema pode, por exemplo, justificar uma probabilidade maior para subconjuntos que incluem determinados preditores. Também podemos favorecer modelos com poucas covariáveis por parcimônia ou limitar o tamanho dos modelos quando medir os preditores tem um custo.
+
+A priori de $\boldsymbol{\gamma}$ atribui uma probabilidade $p(\mathbf{g})=\Pr(\boldsymbol{\gamma}=\mathbf{g})$ a cada configuração $\mathbf{g}\in\mathcal{G}$. Denotamos por $q_j=\Pr(\gamma_j=1)$ a probabilidade a priori de inclusão da covariável $j$. O tamanho do modelo, denotado por $M=|\boldsymbol{\gamma}|=\sum_{j=1}^P\gamma_j$, é o número de covariáveis selecionadas.
+
+As três prioris apresentadas a seguir são discutidas por George e McCulloch \cite[seção 2.1]{george1993} e podem ser usadas nas duas formulações.
+
+\subsection{Priori independente}
+
+Na priori independente, especificamos diretamente uma probabilidade $q_j\in[0,1]$ para cada covariável. Os indicadores, $\gamma_j$, seguem distribuições $\operatorname{Bernoulli}(q_j)$ independentes. A probabilidade de uma configuração é
+
+\begin{equation}
+  p(\mathbf{g})=\prod_{j=1}^P q_j^{g_j}(1-q_j)^{1-g_j}.
+  \label{eq:priori-independente}
+\end{equation}
+
+A possibilidade de usar valores diferentes de $q_j$ permite dar mais peso a covariáveis cuja inclusão se considera mais provável a priori.
+
+Com essa priori, a probabilidade do modelo vazio é o produto das probabilidades de excluir cada covariável. Quando usamos o mesmo valor de $q_j$ para todas elas, a escolha $q_j=1-2^{-1/P}$ atribui metade da massa ao modelo vazio, pois
+
+\[
+  \Pr(\boldsymbol{\gamma}=\mathbf{0})
+    =\prod_{j=1}^P(1-q_j)
+    =\left(2^{-1/P}\right)^P
+    =\frac12.
+\]
+Esse é o valor usado por padrão na opção independente deste trabalho.
+
+\subsection{Priori uniforme sobre os modelos}
+
+Nessa priori, cada um dos $2^P$ subconjuntos recebe a mesma probabilidade
+
+\begin{equation}
+  p(\mathbf{g})=2^{-P},
+  \qquad \mathbf{g}\in\mathcal{G}.
+  \label{eq:priori-uniforme-modelos}
+\end{equation}
+
+Ela equivale à priori independente com $q_j=1/2$ para todas as covariáveis. Como existem $\binom{P}{m}$ subconjuntos de tamanho $m$, a massa total atribuída a esse tamanho é
+
+\[
+  \Pr(M=m)=\binom{P}{m}2^{-P},
+  \qquad m=0,\ldots,P.
+\]
+
+Assim, $M$ segue uma distribuição binomial com parâmetros $P$ e $1/2$. Dessa forma, tamanhos intermediários recebem mais massa porque correspondem a mais subconjuntos.
+
+\subsection{Priori por tamanho do modelo}
+
+Nessa opção, começamos especificando os pesos $w_m=\Pr(M=m)$ para $m=0,\ldots,P$, com $w_m\geq 0$ e $\sum_{m=0}^P w_m=1$. Em seguida, dividimos a massa $w_m$ igualmente entre os $\binom{P}{m}$ subconjuntos desse tamanho. Portanto,
+
+\begin{equation}
+  p(\mathbf{g})=\frac{w_m}{\binom{P}{m}},
+  \qquad m=|\mathbf{g}|=\sum_{j=1}^P g_j.
+  \label{eq:priori-por-tamanho}
+\end{equation}
+
+O denominador conta quantas configurações dividem a massa $w_m$. Por exemplo, se $P=2$, os subconjuntos $(1,0)^\top$ e $(0,1)^\top$ recebem $w_1/2$ cada. Para recuperar a priori uniforme sobre os modelos a partir dessa construção, os pesos dos tamanhos devem ser $w_m=\binom{P}{m}2^{-P}$.
+
+Uma possível escolha nessa opção é $w_m=1/(P+1)$, que atribui a mesma massa a cada tamanho. Em comparação com a priori uniforme nos modelos, apesar de possuírem o mesmo valor esperado, $\mathbb{E}[M]=P/2$, a priori uniforme no tamanho do modelo dá mais peso aos dois extremos.
+
+Para favorecer modelos mais parcimoniosos, podemos usar pesos decrescentes com o tamanho. Uma opção é
+
+\[
+  w_m=\frac{r^m}{\sum_{k=0}^P r^k},
+  \qquad 0<r<1,
+\]
+de modo que a massa do tamanho $m+1$ seja $r$ vezes a massa do tamanho $m$.
+
+Dado um tamanho $m$, cada covariável tem probabilidade $m/P$ de estar no subconjunto. A probabilidade a priori de inclusão é obtida ponderando essas probabilidades pelos pesos dos tamanhos,
+
+\[
+  q_j=\Pr(\gamma_j=1)= \sum_{m=0}^P \Pr(\gamma_j=1\mid M=m) \Pr(M=m) = \sum_{m=0}^P \frac{m}{P}w_m,
+  \qquad j=1,\ldots,P.
+\]
+
+% As covariáveis têm a mesma chance de inclusão a priori. Essa simetria é compatível com dependência entre os indicadores. Se $w_1=1$, por exemplo, a inclusão de uma covariável implica a exclusão das demais.
+
+\chapter{Marginalização e implementação em Stan}
+\label{cap:implementacao}
+
+A proposta central deste trabalho é implementar em Stan as duas formulações de BSSVS do capítulo anterior por meio da marginalização de $\boldsymbol{\gamma}$. Essa operação permite usar o HMC do Stan para amostrar apenas os parâmetros contínuos. A partir dessas amostras, podemos recuperar a distribuição dos indicadores e usar o princípio de Rao--Blackwell para estimar as probabilidades a posteriori de inclusão.
+
+\section{Rao--Blackwellização}
+\label{sec:rao-blackwell}
+
+Na forma clássica do teorema de Rao--Blackwell, partimos de um estimador $U$ com variância finita e de uma estatística suficiente $T$. O estimador $U^\star=\mathbb{E}[U\mid T]$ tem a mesma esperança que $U$ e a lei da variância total mostra que a variância pode diminuir \cite[seção 1]{casella1996}.
+
+\begin{equation}
+  \operatorname{Var}(U)=
+    \mathbb{E}\!\left[\operatorname{Var}(U\mid T)\right]
+    +\operatorname{Var}\!\left(\mathbb{E}[U\mid T]\right)
+    \ \geq\ \operatorname{Var}(U^\star).
+  \label{eq:rao-blackwell-variancia}
+\end{equation}
+
+A redução de variância corresponde à parcela de variação de $U$ que ainda existe quando $T$ é conhecido. Em simulação de Monte Carlo, o mesmo princípio permite substituir uma quantidade sorteada pela sua esperança condicional \cite{casella1996}.
+
+Na BSSVS, cada indicador $\gamma_j$ assume o valor $0$ ou $1$. Se conhecemos a probabilidade de $\gamma_j=1$ dadas as amostras dos parâmetros contínuos, podemos usar essa probabilidade no lugar do valor sorteado. Ela é a esperança condicional de $\gamma_j$ e incorpora as duas possibilidades de inclusão e exclusão.
+
+\section{Marginalização de \texorpdfstring{$\boldsymbol{\gamma}$}{gamma}}
+\label{sec:marginalizacao-indicadores}
+
+Nas duas formulações, o HMC explora a posteriori marginal do vetor contínuo $\boldsymbol{\theta}=(\alpha,\boldsymbol{\beta}^{\top},\sigma)^\top$, em que $\sigma>0$ é o desvio-padrão residual. O vetor $\boldsymbol{\gamma}$ entra em lugares diferentes nas duas formulações. Em George e McCulloch, ele determina a priori de $\boldsymbol{\beta}$. Em Kuo e Mallick, ele determina quais coeficientes entram na verossimilhança. Em ambos os casos, a posteriori marginal é obtida pela soma sobre as configurações de $\mathcal{G}=\{0,1\}^P$.
+
+\begin{equation}
+  p(\boldsymbol{\theta}\mid X,\mathbf{y})
+  =\sum_{\mathbf{g}\in\mathcal{G}}
+    p(\boldsymbol{\theta},\boldsymbol{\gamma}=\mathbf{g}\mid X,\mathbf{y}).
+  \label{eq:posteriori-marginal-stan}
+\end{equation}
+
+A igualdade em \eqref{eq:posteriori-marginal-stan} vale para as duas formulações. Ela define a distribuição marginal e pode ser calculada de formas diferentes. Na implementação de George e McCulloch, é possível combinar termos da soma sem listar os $2^P$ subconjuntos. Na de Kuo e Mallick, o código calcula um termo para cada subconjunto.
+
+Em ambas as implementações, foi usada uma priori $\mathcal{N}(0,10^2)$ para $\alpha$ e uma Cauchy com centro zero e escala $2{,}5$, restrita a valores positivos, para $\sigma$. Essas duas prioris são independentes entre si e dos demais parâmetros. Denotamos por $\phi(z;\mu,v)$ a densidade de uma normal com média $\mu$ e variância $v$, avaliada em $z$.
+
+\subsection{Formulação de George e McCulloch}
+\label{sec:marginal-mistura-normais}
+
+Na formulação de George e McCulloch, uma vez fixado $\boldsymbol{\theta}$, os indicadores deixam de influenciar a distribuição das respostas. A verossimilhança após marginalizar $\boldsymbol{\gamma}$ continua sendo a da regressão com todos os coeficientes.
+
+\begin{equation}
+  L(\boldsymbol{\theta})
+  =p(\mathbf{y}\mid X,\boldsymbol{\theta})
+  =\prod_{i=1}^n
+    \phi\!\left(y_i;\alpha+\mathbf{x}_i^\top\boldsymbol{\beta},\sigma^2\right).
+  \label{eq:verossimilhanca-mistura-normais}
+\end{equation}
+
+A marginalização aparece na priori de $\boldsymbol{\beta}$. Para cada configuração $\mathbf{g}$, multiplicamos a densidade condicional de $\boldsymbol{\beta}$ pela massa a priori $p(\mathbf{g})=\Pr(\boldsymbol{\gamma}=\mathbf{g})$. A soma desses termos dá a priori marginal $p^\star$. Com $R=I_P$ em \eqref{eq:george-priori-conjunta}, podemos escrever
+
+\begin{equation}
+  \begin{aligned}
+    p^\star(\boldsymbol{\beta})
+    &=\sum_{\mathbf{g}\in\mathcal{G}} p(\mathbf{g})\,
+      p(\boldsymbol{\beta}\mid\boldsymbol{\gamma}=\mathbf{g})\\
+    &=\sum_{\mathbf{g}\in\mathcal{G}} p(\mathbf{g})
+      \prod_{j=1}^P \phi\!\left(\beta_j;0,\tau_j^2c_j^{2g_j}\right).
+  \end{aligned}
+  \label{eq:priori-marginal-normais}
+\end{equation}
+
+% Como $L(\boldsymbol{\theta})$ é comum a todas as configurações, a posteriori usada pelo Stan é
+
+\begin{equation}
+  p(\boldsymbol{\theta}\mid X,\mathbf{y})
+  \propto L(\boldsymbol{\theta})\,p^\star(\boldsymbol{\beta})\,
+    p(\alpha)\,p(\sigma).
+  \label{eq:posteriori-mistura-normais}
+\end{equation}
+
+Com a priori independente, a soma em \eqref{eq:priori-marginal-normais} se separa em uma soma de dois termos para cada coeficiente. Ao expandir o produto, a escolha de um termo por coeficiente representa uma configuração $\mathbf{g}$, de modo que o produto reúne os $2^P$ termos da soma original. O mesmo vale para a priori uniforme sobre os modelos, que corresponde a $q_j=1/2$.
+
+\begin{equation}
+  p^\star(\boldsymbol{\beta})
+  =\prod_{j=1}^P \left[
+    (1-q_j)\phi(\beta_j;0,\tau_j^2)
+    +q_j\phi(\beta_j;0,c_j^2\tau_j^2)
+  \right].
+  \label{eq:priori-normais-fatorada}
+\end{equation}
+
+O Stan usa \texttt{log\_mix} para calcular o logaritmo de cada mistura em \eqref{eq:priori-normais-fatorada}.
+
+Com a priori por tamanho, agrupamos os termos de \eqref{eq:priori-marginal-normais} pelo número de inclusões. Pela expressão \eqref{eq:priori-por-tamanho}, cada subconjunto de tamanho $m$ recebe a mesma probabilidade a priori, $w_m/\binom{P}{m}$. Assim, a priori marginal fica
+
+\begin{equation}
+  p^\star(\boldsymbol{\beta})=\sum_{m=0}^P
+    \frac{w_m}{\binom{P}{m}}
+    \sum_{\substack{\mathbf{g}\in\mathcal{G}\\|\mathbf{g}|=m}}
+      p(\boldsymbol{\beta}\mid\boldsymbol{\gamma}=\mathbf{g}).
+  \label{eq:priori-normais-tamanho}
+\end{equation}
+
+O Stan calcula essa expressão em $O(P^2)$ operações por programação dinâmica na escala logarítmica.
+
+\subsection{Formulação de Kuo e Mallick}
+\label{sec:marginal-mistura-modelos}
+
+Na formulação de Kuo e Mallick, usamos uma priori $\mathcal{N}(0,5^2)$ independente para cada $\beta_j$, comum a todos os subconjuntos. Para um subconjunto $\mathbf{g}$, os coeficientes efetivos são os elementos de $\boldsymbol{\vartheta}_{\mathbf{g}}$, definido em \eqref{eq:kuo-coeficientes-efetivos}. A verossimilhança condicional ao subconjunto é
+
+\begin{equation}
+  L_{\mathbf{g}}(\boldsymbol{\theta})
+  =p(\mathbf{y}\mid X,\boldsymbol{\theta},\boldsymbol{\gamma}=\mathbf{g})
+  =\prod_{i=1}^n
+    \phi\!\left(y_i;\alpha+\mathbf{x}_i^\top
+                    \boldsymbol{\vartheta}_{\mathbf{g}},\sigma^2\right).
+  \label{eq:verossimilhanca-condicional-modelos}
+\end{equation}
+
+Para obter a versão marginalizada da verossimilhança nesse modelo, calculamos a verossimilhança conjunta de cada subconjunto e depois somamos sobre todos os $\mathbf{g}$ possíveis, ponderando pela priori. Assim, marginalizar $\boldsymbol{\gamma}$ resulta em:
+
+\begin{align}
+  L^\star(\boldsymbol{\theta})
+  &=p(\mathbf{y}\mid X,\boldsymbol{\theta})
+    =\sum_{\mathbf{g}\in\mathcal{G}} p(\mathbf{g}) L_{\mathbf{g}}(\boldsymbol{\theta}),
+    \label{eq:verossimilhanca-marginal-modelos}\\
+  p(\boldsymbol{\theta}\mid X,\mathbf{y})
+  &\propto L^\star(\boldsymbol{\theta})\,p(\boldsymbol{\beta})\,
+    p(\alpha)\,p(\sigma).
+    \label{eq:posteriori-mistura-modelos}
+\end{align}
+
+O Stan calcula $\log p(\mathbf{g})+\log L_{\mathbf{g}}(\boldsymbol{\theta})$ para cada subconjunto. Para obter $\log L^\star(\boldsymbol{\theta})$ de forma numericamente estável, combina esses termos com \texttt{log\_sum\_exp}. Note que, com essa abordagem, cada avaliação da verossimilhança marginal exige calcular e somar $2^P$ densidades condicionais, ponderadas pelas probabilidades a priori dos subconjuntos. O número de termos dobra a cada covariável acrescentada, o que motiva as tentativas de otimização apresentadas na Seção~\ref{sec:otimizacao-stan}.
+
+\section{Probabilidades a posteriori de \texorpdfstring{$\boldsymbol{\gamma}$}{gamma}}
+\label{sec:posteriori-gamma}
+
+A BSSVS trata a escolha das covariáveis como parte do modelo. Isso permite estimar, a partir dos dados, tanto a probabilidade de um subconjunto inteiro quanto a probabilidade de inclusão de cada covariável. E o segundo ainda permite computarmos os fatores de Bayes para inclusão de cada covariável. Com $\boldsymbol{\gamma}$ marginalizado no ajuste, recuperamos essas probabilidades a partir das amostras de $\boldsymbol{\theta}$.
+
+\subsection{Probabilidades dos subconjuntos e de inclusão}
+
+Em cada amostra de $\boldsymbol{\theta}$, a regra de Bayes atribui um peso a cada subconjunto $\mathbf{g}$ da seguinte forma:
+
+\begin{equation}
+  \Pr(\boldsymbol{\gamma}=\mathbf{g}\mid\boldsymbol{\theta},X,\mathbf{y})=
+  \begin{cases}
+    \displaystyle
+    \frac{p(\mathbf{g})\,p(\boldsymbol{\beta}\mid\boldsymbol{\gamma}=\mathbf{g})}
+         {p^\star(\boldsymbol{\beta})},
+    & \text{George e McCulloch},\\[9pt]
+    \displaystyle
+    \frac{p(\mathbf{g})L_{\mathbf{g}}(\boldsymbol{\theta})}
+         {L^\star(\boldsymbol{\theta})},
+    & \text{Kuo e Mallick}.
+  \end{cases}
+  \label{eq:prob-condicional-subconjunto}
+\end{equation}
+
+Na formulação de George e McCulloch, para o valor fixado de $\boldsymbol{\theta}$, a mesma verossimilhança multiplica todos os pesos e se cancela na normalização. Com as probabilidades de \eqref{eq:prob-condicional-subconjunto}, a probabilidade de inclusão da covariável $j$ naquela amostra é a soma das probabilidades dos subconjuntos que a incluem.
+
+\begin{equation}
+  \Pr(\gamma_j=1\mid\boldsymbol{\theta},X,\mathbf{y})
+  =\sum_{\mathbf{g}\in\mathcal{G}:\,g_j=1}
+    \Pr(\boldsymbol{\gamma}=\mathbf{g}\mid\boldsymbol{\theta},X,\mathbf{y}).
+  \label{eq:prob-condicional-inclusao}
+\end{equation}
+
+As probabilidades em \eqref{eq:prob-condicional-subconjunto} e \eqref{eq:prob-condicional-inclusao} correspondem a um valor específico de $\boldsymbol{\theta}$. Para estimar as probabilidades a posteriori dados $X$ e $\mathbf{y}$, fazemos a média desses valores sobre as $S$ amostras da posteriori marginal de $\boldsymbol{\theta}$.
+
+\begin{align}
+  \widehat{\Pr}(\boldsymbol{\gamma}=\mathbf{g}\mid X,\mathbf{y})
+    &=\frac{1}{S}\sum_{s=1}^S
+      \Pr(\boldsymbol{\gamma}=\mathbf{g}\mid\boldsymbol{\theta}^{(s)},X,\mathbf{y}),
+    \label{eq:rao-blackwell-subconjunto}\\
+  \widehat{\mathrm{PIP}}_j
+    &=\frac{1}{S}\sum_{s=1}^S
+      \Pr(\gamma_j=1\mid\boldsymbol{\theta}^{(s)},X,\mathbf{y}).
+    \label{eq:rao-blackwell-pip}
+\end{align}
+
+% Essas médias são os estimadores de Rao--Blackwell. Fixadas as amostras contínuas, cada probabilidade condicional é a esperança da indicadora do evento correspondente. Usar essa esperança elimina da estimativa a variação que viria de sortear $\boldsymbol{\gamma}$ a cada iteração.
+
+Também podemos usar a distribuição em \eqref{eq:prob-condicional-subconjunto} para sortear um vetor $\boldsymbol{\gamma}$ a cada iteração. Na reprodução dos experimentos de George e McCulloch, contamos esses sorteios para comparar as frequências dos subconjuntos com as do artigo.
+
+\subsection{Fatores de Bayes para inclusão}
+
+O fator de Bayes de inclusão da covariável $j$ é a razão entre as chances de inclusão a posteriori e a priori. Usando $q_j=\Pr(\gamma_j=1)$ para a probabilidade a priori, temos
+
+\begin{equation}
+  \mathrm{BF}_{10,j}
+  =\frac{\mathrm{PIP}_j/(1-\mathrm{PIP}_j)}{q_j/(1-q_j)},
+  \qquad 0<q_j<1.
+  \label{eq:bf-inclusao}
+\end{equation}
+
+Nos resultados, as chances a posteriori são estimadas pela razão das médias das probabilidades condicionais de inclusão e de exclusão. Nos gráficos, as linhas de referência indicam as PIPs que correspondem aos valores de fator de Bayes escolhidos, considerando a probabilidade a priori de inclusão de cada covariável.
+
+\section{Otimização e paralelização}
+\label{sec:otimizacao-stan}
+
+Na formulação marginalizada de Kuo e Mallick, cada avaliação da verossimilhança envolve a soma de $2^P$ termos em \eqref{eq:verossimilhanca-marginal-modelos}. Como esse cálculo se torna mais caro à medida que aumenta o número de covariáveis, testamos versões otimizadas e paralelizadas.
+
+Na versão otimizada dessa formulação, reescrevemos a soma dos quadrados dos resíduos que aparece na log-verossimilhança normal. Escrevendo $\mathbf{u}=\mathbf{y}-\alpha\mathbf{1}_n$, obtemos
+
+\begin{equation}
+  \big\|\mathbf{u}-X\boldsymbol{\vartheta}_{\mathbf{g}}\big\|^2
+  =\mathbf{u}^\top\mathbf{u}
+   -2\boldsymbol{\vartheta}_{\mathbf{g}}^\top X^\top\mathbf{u}
+   +\boldsymbol{\vartheta}_{\mathbf{g}}^\top X^\top X
+       \boldsymbol{\vartheta}_{\mathbf{g}} .
+  \label{eq:sse-mistura-modelos}
+\end{equation}
+
+O código pré-calcula $X^\top X$, $X^\top\mathbf{y}$, $X^\top\mathbf{1}_n$, $\mathbf{y}^\top\mathbf{y}$ e $\mathbf{1}_n^\top\mathbf{y}$. Também reúne em matrizes os pesos dos termos lineares e quadráticos para cada subconjunto. A cada avaliação, usa operações de matriz e vetor para obter a soma de quadrados de todos os subconjuntos em lote. Isso evita percorrer as $n$ observações para cada subconjunto a cada avaliação da densidade. O número de subconjuntos a avaliar continua sendo $2^P$.
+
+Na versão paralela dessa implementação, dividimos $\mathcal{G}$ em blocos disjuntos $\mathcal{G}_1,\ldots,\mathcal{G}_B$. Com \texttt{map\_rect}, cada bloco calcula em lote os termos $\log p(\mathbf{g})+\log L_{\mathbf{g}}(\boldsymbol{\theta})$ dos seus subconjuntos. A função \texttt{log\_sum\_exp} é usada dentro de cada bloco para obter
+
+\[
+  \log\!\left[
+    \sum_{\mathbf{g}\in\mathcal{G}_b}p(\mathbf{g})L_{\mathbf{g}}(\boldsymbol{\theta})
+  \right].
+\]
+
+Por fim, aplicamos \texttt{log\_sum\_exp} aos valores devolvidos pelos blocos. Obtemos assim $\log L^\star(\boldsymbol{\theta})$, pois as contribuições dos blocos se somam na escala da verossimilhança.
+
+Na formulação de George e McCulloch, a log-verossimilhança de \eqref{eq:verossimilhanca-mistura-normais} é uma soma sobre as observações. A versão com \texttt{reduce\_sum} divide as observações em blocos, soma as log-densidades em cada bloco e agrega os resultados. O cálculo da priori marginal é feito separadamente. Com essas variantes, o experimento de escalabilidade compara cinco implementações das duas formulações.
+
+O código completo das implementações em Stan e dos experimentos em R pode ser consultado no repositório do trabalho\footnote{\url{https://github.com/lfamarciano/BSSVS-stan}}.
+
+\chapter{Experimentos e resultados}
+\label{cap:experimentos}
+
+Nos experimentos com dados simulados, avaliamos a seleção de covariáveis em situações em que conhecemos os efeitos usados para gerar a resposta. O experimento de escalabilidade mede como o tempo de ajuste varia com o número de observações e de covariáveis. Na aplicação aos dados de diabetes, comparamos as probabilidades de inclusão obtidas com as duas formulações e diferentes prioris.
+
+Nas comparações, usamos o nome \emph{mistura de normais} para as implementações da formulação de George e McCulloch, pois a marginalização da inclusão produz uma priori formada por componentes normais. Usamos \emph{mistura de modelos} para as implementações da formulação de Kuo e Mallick, em que a verossimilhança marginal combina as verossimilhanças dos diferentes subconjuntos.
+
+\section{Reprodução dos experimentos de George e McCulloch}
+\label{sec:experimentos-george-mcculloch}
+
+Reproduzimos o desenho dos Exemplos 4.1 e 4.2 de George e McCulloch \cite[seção 4]{george1993}. O primeiro permite avaliar como a colinearidade afeta a seleção. O segundo examina se a abordagem identifica subconjuntos promissores entre muitas covariáveis e como essa seleção varia com a calibração de $\tau_j$ e $c_j$. Em ambos, geramos novas realizações dos dados a partir das equações do artigo e usamos a priori uniforme sobre os subconjuntos.
+
+Para comparar com o artigo, usamos a proporção de vezes que cada subconjunto foi sorteado, com o mesmo total de amostras a posteriori por ajuste. As frequências podem variar entre os estudos por diferenças na realização dos dados, na especificação do intercepto e da variância residual e no método de amostragem. Para as probabilidades de inclusão de cada covariável, usamos as estimativas de Rao--Blackwell em \eqref{eq:rao-blackwell-pip}.
+
+\subsection{Exemplo 4.1. Seleção na presença de colinearidade}
+
+O Exemplo 4.1 considera dois problemas com $n=60$ observações e $P=5$ preditores \cite[Exemplo 4.1]{george1993}. No primeiro problema, geramos os preditores de forma independente, com distribuição normal padrão. A resposta foi gerada com efeito $1$ para $X_4$ e $1{,}2$ para $X_5$, e com erros normais independentes de desvio-padrão $2{,}5$.
+
+\[
+  y_i=x_{i4}+1{,}2x_{i5}+\varepsilon_i,\qquad
+  \varepsilon_i\sim\mathcal{N}(0,2{,}5^2).
+\]
+
+No segundo problema, mantivemos a resposta e os demais preditores e substituímos $x_{i3}$ por $x_{i5}+0{,}15z_i$, com $z_i$ normal padrão e independente. A correlação amostral entre $X_3$ e $X_5$ passou de $-0{,}052$ no primeiro problema para $0{,}991$ no segundo, próxima de $0{,}989$ no artigo. A comparação ajuda a avaliar como a presença de um substituto para $X_5$ muda as probabilidades de inclusão.
+
+Em cada problema, ajustamos a mistura de normais e as versões serial e paralela da mistura de modelos otimizada. Na mistura de normais, usamos $\tau_j=0{,}33$ e $c_j=10$ para todos os coeficientes, como no artigo. Cada ajuste forneceu $5.000$ amostras a posteriori. A Tabela~\ref{tab:gm-exemplo-41} compara as frequências dos quatro subconjuntos destacados no artigo para cada problema.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Frequências percentuais dos subconjuntos destacados no Exemplo 4.1.}
+  \label{tab:gm-exemplo-41}
+  \small
+  \begin{tabular}{clrrrr}
+    \toprule
+    Problema & Subconjunto & Artigo &
+      \shortstack{Mistura de\\normais} &
+      \shortstack{Mistura de modelos\\serial} &
+      \shortstack{Mistura de modelos\\paralela} \\
+    \midrule
+    1 & $\{X_5\}$         & 25,80 & 26,80 & 24,44 & 23,78 \\
+    1 & $\{X_4,X_5\}$     & 24,20 & 22,36 & 53,12 & 54,02 \\
+    1 & $\{X_2,X_5\}$     & 7,00  & 5,38  & 2,26  & 2,96 \\
+    1 & $\{X_2,X_4,X_5\}$ & 5,50  & 3,68  & 5,20  & 5,10 \\
+    \addlinespace
+    2 & $\{X_3\}$         & 14,60 & 8,90  & 8,58  & 8,54 \\
+    2 & $\{X_5\}$         & 12,30 & 13,90 & 12,36 & 13,40 \\
+    2 & $\{X_3,X_4\}$     & 9,80  & 8,38  & 15,48 & 16,58 \\
+    2 & $\{X_4,X_5\}$     & 8,60  & 12,72 & 30,04 & 28,82 \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip
+  {\footnotesize As frequências publicadas estão na Tabela~1 do artigo \cite{george1993}.\par}
+\end{table}
+
+No primeiro problema, o subconjunto com apenas $X_5$ foi o mais frequente no artigo e na mistura de normais. Nas duas versões da mistura de modelos, o mais frequente foi o subconjunto gerador, $\{X_4,X_5\}$, com cerca de $53\%$ a $54\%$ dos sorteios. Nessa formulação, os efeitos excluídos são fixados em zero, o que muda o significado da exclusão em relação à formulação do artigo.
+
+No segundo problema, o artigo encontrou $\{X_3\}$ como subconjunto mais frequente. Na mistura de normais, o mais frequente continuou sendo $\{X_5\}$, e nas duas versões da mistura de modelos foi $\{X_4,X_5\}$. Nas três versões ajustadas, a PIP de $X_3$ aumentou e a de $X_5$ caiu com a introdução da colinearidade. Na mistura de normais, por exemplo, a PIP de $X_3$ subiu de $12{,}96\%$ para $42{,}29\%$, e a de $X_5$ caiu de $76{,}93\%$ para $54{,}70\%$. A presença de um preditor muito parecido aumentou a incerteza sobre qual variável incluir, mesmo com o mesmo efeito de $X_5$ na geração da resposta.
+
+\subsection{Exemplo 4.2. Seleção com 60 preditores}
+
+No Exemplo 4.2, geramos $n=120$ observações com $P=60$ preditores \cite[Exemplo 4.2]{george1993}. Cada preditor foi gerado como $x_{ij}=u_{ij}+z_i$, em que $u_{ij}$ e $z_i$ são normais padrão independentes e $z_i$ é compartilhado pelos preditores da observação $i$. Isso induz correlação teórica de $0{,}5$ entre pares de preditores. Os coeficientes foram organizados em quatro grupos de 15, com valores $0$, $1$, $2$ e $3$, e a resposta foi gerada com erros normais independentes de desvio-padrão $2$. Assim, o subconjunto gerador contém as 45 covariáveis de $X_{16}$ a $X_{60}$.
+
+Usamos a mistura de normais para avaliar como a calibração da priori afeta a recuperação desse subconjunto. Nesse exemplo, ajustar a mistura de modelos exigiria somar sobre $2^{60}$ subconjuntos a cada avaliação da verossimilhança, o que inviabilizou seu uso. Seguimos as quatro calibrações do artigo para o par $(\sigma_{\widehat{\beta}_j}/\tau_j,c)$, com $c_j=c$ para todos os preditores. O erro-padrão $\sigma_{\widehat{\beta}_j}$ foi obtido por mínimos quadrados no modelo completo sem intercepto. Para cada calibração, obtivemos $30.000$ amostras a posteriori.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Número de subconjuntos distintos e de sorteios do subconjunto gerador no Exemplo 4.2.}
+  \label{tab:gm-exemplo-42}
+  \small
+  \begin{tabular}{crrrr}
+    \toprule
+    & \multicolumn{2}{c}{Subconjuntos distintos} &
+      \multicolumn{2}{c}{Sorteios do subconjunto gerador} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    $(\sigma_{\widehat{\beta}_j}/\tau_j,c)$ & Artigo & Stan & Artigo & Stan \\
+    \midrule
+    $(1,5)$    & 25.723 & 24.549 & 51         & 52 \\
+    $(1,10)$   & 22.468 & 22.025 & \textemdash & 34 \\
+    $(10,100)$ & 5.071  & 4.350  & 2.457      & 2.422 \\
+    $(10,500)$ & 1.901  & 2.907  & \textemdash & 461 \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip
+  {\footnotesize A Tabela~2 do artigo apresenta as contagens do subconjunto gerador quando ele está entre os cinco mais frequentes \cite{george1993}.\par}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \graphicspath{{../experimentos/george_mcculloch_1993/resultados/4_2_26482e344eee/}{experimentos/george_mcculloch_1993/resultados/4_2_26482e344eee/}}
+  \includegraphics[width=0.93\textwidth]{figura_2.pdf}
+  \caption{Contagens dos subconjuntos sorteados no Exemplo 4.2, em ordem crescente de frequência para cada calibração de $(\sigma_{\widehat{\beta}_j}/\tau_j,c)$. Os eixos têm escalas diferentes entre os painéis.}
+  \label{fig:gm-exemplo-42}
+\end{figure}
+
+A Tabela~\ref{tab:gm-exemplo-42} mostra que o número de subconjuntos distintos diminuiu ao passar pelas quatro calibrações, tanto no artigo quanto na reprodução. Na Figura~\ref{fig:gm-exemplo-42}, cada ponto representa um subconjunto sorteado pelo menos uma vez. Nos dois primeiros painéis, os sorteios se espalham por mais de 22 mil subconjuntos. Nos dois últimos, uma parte maior dos sorteios se concentra em poucos subconjuntos.
+
+Com a calibração $(10,100)$, o subconjunto gerador foi o mais frequente nos dois estudos, com $2.422$ sorteios na reprodução ($8{,}07\%$) e $2.457$ no artigo ($8{,}19\%$). Os subconjuntos seguintes diferiram. O segundo mais frequente excluiu $X_{29}$ na reprodução e $X_{30}$ no artigo. Com $(1,5)$, o subconjunto gerador também teve contagens próximas nos dois estudos, com $52$ sorteios na reprodução e $51$ no artigo. Ele ficou em segundo lugar na reprodução e em primeiro no artigo.
+
+Com $(10,500)$, o subconjunto gerador apareceu $461$ vezes na reprodução, abaixo das $2.422$ ocorrências com $(10,100)$. Nesse ajuste, o maior $\widehat R$ foi $1{,}131$ e o tamanho efetivo mínimo da amostra foi de aproximadamente $21$. Esses diagnósticos indicam mistura lenta das cadeias, de modo que as frequências dessa calibração devem ser interpretadas com cautela.
+
+\section{Eficiência e escalabilidade}
+% Apresente o objetivo, os cenários comparados e os resultados dos tempos de ajuste.
+
+\section{Aplicação aos dados de diabetes}
+% Apresente o objetivo, os dados, as configurações comparadas e os resultados de inclusão.
+
+\chapter{Conclusão}
+\label{cap:conclusao}
+% Retome os objetivos e discuta os limites observados nos experimentos.
+
+{\setlength{\labelsep}{0pt}
+\begin{thebibliography}{}
+\addcontentsline{toc}{chapter}{\bibname}
+\raggedright
+
+\bibitem[Casella; Robert, 1996]{casella1996}
+CASELLA, G.; ROBERT, C. P.
+Rao-Blackwellisation of sampling schemes.
+\textit{Biometrika}, v. 83, n. 1, p. 81--94, 1996.
+\url{https://doi.org/10.1093/biomet/83.1.81}.
+
+\bibitem[George; McCulloch, 1993]{george1993}
+GEORGE, E. I.; MCCULLOCH, R. E.
+Variable selection via Gibbs sampling.
+\textit{Journal of the American Statistical Association},
+v. 88, n. 423, p. 881--889, 1993.
+\url{https://www.jstor.org/stable/2290777}.
+
+\bibitem[Kuo; Mallick, 1998]{kuo1998}
+KUO, L.; MALLICK, B.
+Variable selection for regression models.
+\textit{Sankhyā: The Indian Journal of Statistics, Series B},
+v. 60, n. 1, p. 65--81, 1998.
+\url{https://www.jstor.org/stable/25053023}.
+
+\bibitem[Stan Development Team, 2026a]{stan39manual}
+STAN DEVELOPMENT TEAM.
+\textit{Stan Reference Manual}. Versão 2.39, 2026a.
+Capítulo MCMC Sampling.
+Disponível em: \url{https://mc-stan.org/docs/2_39/reference-manual/mcmc.html}.
+Acesso em: 27 nov. 2026.
+
+\bibitem[Stan Development Team, 2026b]{stan39guia}
+STAN DEVELOPMENT TEAM.
+\textit{Stan User's Guide}. Versão 2.39, 2026b.
+Capítulo Latent Discrete Parameters.
+Disponível em: \url{https://mc-stan.org/docs/2_39/stan-users-guide/latent-discrete.html}.
+Acesso em: 27 nov. 2026.
+
+\end{thebibliography}
+}
+
+% Para adicionar apêndices, descomente a linha abaixo e use \chapter.
+% \appendix
+
+\end{document}
