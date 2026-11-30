@@ -1,0 +1,9 @@
+"metodo","priori","gamma","subconjunto","prob_posterior","tamanho_medio"
+"mistura_de_normais","uniforme","g0111000010","sex + bmi + map + ltg",0.157387673327994,5.27876189801186
+"mistura_de_normais","independente","g0011000010","bmi + map + ltg",0.274807436404684,2.86543724385955
+"mistura_de_normais","tamanho_uniforme","g0111000010","sex + bmi + map + ltg",0.124630069667467,5.905030076774
+"mistura_de_normais","tamanho_parcimonioso","g0111000010","sex + bmi + map + ltg",0.258336905186657,4.32003369307123
+"mistura_de_modelos","uniforme","g0111110010","sex + bmi + map + tc + ldl + ltg",0.248715589158967,6.12033339155493
+"mistura_de_modelos","independente","g0111001010","sex + bmi + map + hdl + ltg",0.537392290157377,4.67641355978973
+"mistura_de_modelos","tamanho_uniforme","g0111110010","sex + bmi + map + tc + ldl + ltg",0.177170844798177,6.57093420267258
+"mistura_de_modelos","tamanho_parcimonioso","g0111001010","sex + bmi + map + hdl + ltg",0.275083236429121,5.94053407443912

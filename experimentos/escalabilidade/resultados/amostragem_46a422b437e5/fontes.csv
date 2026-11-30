@@ -1,0 +1,8 @@
+"arquivo","md5"
+"Stan/BSSVS_LR_models_mixture.stan","74b164bd9305f70198b36ce00996f85f"
+"Stan/BSSVS_LR_models_mixture_optimized.stan","357d274c5e913b44ecc0283cde9c8814"
+"Stan/BSSVS_LR_models_mixture_optimized_map_rect.stan","1c66f9c30e3f4a721d4e671b7cbb815f"
+"Stan/BSSVS_LR_normal_mixture.stan","1e70c5487fbd6182628099c999ec39e9"
+"Stan/BSSVS_LR_normal_mixture_reduce_sum.stan","7238190ab1968ec81abe49d228dc20b8"
+"utils/generate_BSSVS_data.r","1fcacdcc32ed9b4a35f6b6cd4fc873af"
+"experimentos/escalabilidade/benchmark.R","27de5620027ce5f24adabb5ca799ef2e"

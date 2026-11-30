@@ -1,0 +1,2 @@
+"modo","repeticoes","avaliacoes","warmup","amostras","cadeias","paralelas","blocos","adapt_delta","max_treedepth","semente","N_fixo","P_fixo","N_gerador","P_gerador","cxx"
+"amostragem",3,600,1000,1000,4,2,16,0.95,10,20261126,512,6,65536,60,"C:/rtools45/x86_64-w64-mingw32.static.posix/bin/g++.exe"
