@@ -114,7 +114,7 @@
 % Escreva os agradecimentos aqui.
 
 \chapter*{Resumo}
-\noindent Na regressão linear com $P$ preditores, há $2^P$ subconjuntos possíveis. A seleção bayesiana de variáveis permite quantificar a incerteza sobre quais preditores incluir por meio de probabilidades a posteriori. Neste trabalho, implementamos em Stan as formulações de George e McCulloch e de Kuo e Mallick. Marginalizamos os indicadores de inclusão para amostrar apenas os parâmetros contínuos. A partir dessas amostras, estimamos as probabilidades a posteriori de cada subconjunto e as probabilidades de inclusão de cada preditor. Reproduzimos dois experimentos simulados de George e McCulloch, comparamos os tempos de ajuste das versões seriais e paralelas ao variar o número de observações e de preditores e aplicamos as duas formulações a dados de diabetes sob diferentes prioris de inclusão. 
+\noindent Na regressão linear com $P$ preditores, há $2^P$ subconjuntos possíveis. A seleção bayesiana de variáveis permite quantificar a incerteza sobre quais preditores incluir por meio de probabilidades a posteriori. Neste trabalho, implementamos em Stan as formulações de George e McCulloch e de Kuo e Mallick. Para que isso fosse possível, marginalizamos os indicadores de inclusão para amostrar apenas os parâmetros contínuos. A partir dessas amostras, estimamos as probabilidades a posteriori de cada subconjunto e as probabilidades de inclusão de cada preditor. Reproduzimos dois experimentos simulados de George e McCulloch, comparamos os tempos de ajuste das versões seriais e paralelas ao variar o número de observações e de preditores e aplicamos as duas formulações a dados de diabetes sob diferentes prioris de inclusão. 
 
 \medskip
 \noindent\textbf{Palavras-chave}\enspace Seleção bayesiana de variáveis.
@@ -122,7 +122,7 @@ Marginalização. Regressão linear. Stan.
 
 \begin{otherlanguage}{english}
 \chapter*{Abstract}
-\noindent In linear regression with $P$ predictors, there are $2^P$ possible subsets. Bayesian variable selection uses posterior probabilities to quantify uncertainty about which predictors to include. We implemented the formulations of George and McCulloch and of Kuo and Mallick in Stan. We marginalized the inclusion indicators so that only the continuous parameters were sampled. From these draws, we estimated posterior inclusion probabilities for individual predictors and posterior probabilities for predictor subsets. We replicated two simulation experiments by George and McCulloch, compared fitting times for serial and parallel implementations across different numbers of observations and predictors, and applied both formulations to diabetes data under different inclusion priors.
+\noindent In linear regression with $P$ predictors, there are $2^P$ possible subsets. Bayesian variable selection uses posterior probabilities to quantify uncertainty about which predictors to include. We implemented the formulations of George and McCulloch and of Kuo and Mallick in Stan. For that to be possible, we marginalized the inclusion indicators so that only the continuous parameters were sampled. From these draws, we estimated posterior inclusion probabilities for individual predictors and posterior probabilities for predictor subsets. We replicated two simulation experiments by George and McCulloch, compared fitting times for serial and parallel implementations across different numbers of observations and predictors, and applied both formulations to diabetes data under different inclusion priors.
 
 \medskip
 \noindent\textbf{Keywords}\enspace Bayesian variable selection.
@@ -130,9 +130,8 @@ Marginalization. Linear regression. Stan.
 \end{otherlanguage}
 
 {\singlespacing
-  % Descomente as listas depois de inserir figuras e tabelas.
-  % \listoffigures
-  % \listoftables
+  \listoffigures
+  \listoftables
   \tableofcontents
   \clearpage
 }
@@ -163,7 +162,7 @@ O objetivo deste trabalho é implementar em Stan duas formulações marginalizad
 
 Em uma regressão linear com vários preditores disponíveis, queremos identificar quais deles contribuem para explicar a resposta. A escolha do subconjunto importa tanto para a interpretação do modelo quanto para sua capacidade de ajustar os dados. Quando diferentes subconjuntos explicam os dados de forma semelhante, também interessa quantificar a incerteza sobre quais covariáveis incluir.
 
-Considere $n$ observações de uma resposta contínua. Para a observação $i$, $y_i$ é a resposta e $\mathbf{x}_i=(x_{i1},\ldots,x_{iP})^\top$ é o vetor com os valores das $P$ covariáveis candidatas. Reunimos as respostas em $\mathbf{y}=(y_1,\ldots,y_n)^\top$ e as covariáveis na matriz $X\in\mathbb{R}^{n\times P}$, cuja $i$-ésima linha é $\mathbf{x}_i^\top$. O modelo linear com todas as covariáveis é dado por
+Considere $n$ observações de uma variável dependente contínua. Para a observação $i$, $y_i$ é a resposta e $\mathbf{x}_i=(x_{i1},\ldots,x_{iP})^\top$ é o vetor com os valores das $P$ covariáveis candidatas. Reunimos as respostas em $\mathbf{y}=(y_1,\ldots,y_n)^\top$ e as covariáveis na matriz $X\in\mathbb{R}^{n\times P}$, cuja $i$-ésima linha é $\mathbf{x}_i^\top$. O modelo linear com todas as covariáveis é dado por
 
 \begin{equation}
   y_i \mid \mathbf{x}_i,\alpha,\boldsymbol{\beta},\sigma^2
@@ -212,7 +211,7 @@ As escalas $\tau_j$ e $c_j\tau_j$ determinam a magnitude do efeito de cada compo
 \section{Kuo e Mallick (1998)}
 \label{sec:kuo-mallick}
 
-Na formulação de Kuo e Mallick, o indicador $\gamma_j$ multiplica o coeficiente $\beta_j$ na própria equação de regressão \cite{kuo1998}. O efeito usado para a covariável $j$ é $\beta_j\gamma_j$. Reunindo esses efeitos em um vetor, temos
+Na formulação de Kuo e Mallick, o indicador $\gamma_j$ multiplica o coeficiente $\beta_j$ na própria equação de regressão \cite{kuo1998}. Reunindo esses efeitos em um vetor, temos
 
 \begin{equation}
   \boldsymbol{\vartheta}_{\boldsymbol{\gamma}}
@@ -220,7 +219,7 @@ Na formulação de Kuo e Mallick, o indicador $\gamma_j$ multiplica o coeficient
   \label{eq:kuo-coeficientes-efetivos}
 \end{equation}
 
-Com essa mudança, o modelo para a resposta passa a ser
+Com essa mudança, o modelo passa a ser
 
 \begin{equation}
   y_i\mid \mathbf{x}_i,\alpha,\boldsymbol{\beta},
@@ -342,7 +341,7 @@ Na BSSVS, cada indicador $\gamma_j$ assume o valor $0$ ou $1$. Se conhecemos a p
 \section{Marginalização de \texorpdfstring{$\boldsymbol{\gamma}$}{gamma}}
 \label{sec:marginalizacao-indicadores}
 
-Nas duas formulações, o HMC explora a posteriori marginal do vetor contínuo $\boldsymbol{\theta}=(\alpha,\boldsymbol{\beta}^{\top},\sigma)^\top$, em que $\sigma>0$ é o desvio-padrão residual. O vetor $\boldsymbol{\gamma}$ entra em lugares diferentes nas duas formulações. Em George e McCulloch, ele determina a priori de $\boldsymbol{\beta}$. Em Kuo e Mallick, ele determina quais coeficientes entram na verossimilhança. Em ambos os casos, a posteriori marginal é obtida pela soma sobre as configurações de $\mathcal{G}=\{0,1\}^P$.
+O vetor $\boldsymbol{\gamma}$ entra em lugares diferentes nas duas formulações. Em George e McCulloch, ele determina a priori de $\boldsymbol{\beta}$. Em Kuo e Mallick, ele determina quais coeficientes entram na verossimilhança. Em ambos os casos, a posteriori marginal é obtida pela soma sobre as configurações de $\mathcal{G}=\{0,1\}^P$.
 
 \begin{equation}
   p(\boldsymbol{\theta}\mid X,\mathbf{y})
@@ -351,14 +350,14 @@ Nas duas formulações, o HMC explora a posteriori marginal do vetor contínuo $
   \label{eq:posteriori-marginal-stan}
 \end{equation}
 
-A igualdade em \eqref{eq:posteriori-marginal-stan} vale para as duas formulações. Ela define a distribuição marginal e pode ser calculada de formas diferentes. Na implementação de George e McCulloch, é possível combinar termos da soma sem listar os $2^P$ subconjuntos. Na de Kuo e Mallick, o código calcula um termo para cada subconjunto.
+A igualdade em \eqref{eq:posteriori-marginal-stan} define a distribuição marginal e pode ser calculada de formas diferentes. Na implementação de George e McCulloch, é possível combinar termos da soma sem listar os $2^P$ subconjuntos. Na de Kuo e Mallick, o código calcula um termo para cada subconjunto.
 
-Em ambas as implementações, foi usada uma priori $\mathcal{N}(0,10^2)$ para $\alpha$ e uma Cauchy com centro zero e escala $2{,}5$, restrita a valores positivos, para $\sigma$. Essas duas prioris são independentes entre si e dos demais parâmetros. Denotamos por $\phi(z;\mu,v)$ a densidade de uma normal com média $\mu$ e variância $v$, avaliada em $z$.
+Em ambas as implementações, foi usada uma priori $\mathcal{N}(0,10^2)$ para $\alpha$ e uma Cauchy com centro zero e escala $2{,}5$, restrita a valores positivos, para $\sigma$. Essas duas prioris são independentes entre si e dos demais parâmetros.
 
 \subsection{Formulação de George e McCulloch}
 \label{sec:marginal-mistura-normais}
 
-Na formulação de George e McCulloch, uma vez fixado $\boldsymbol{\theta}$, os indicadores deixam de influenciar a distribuição das respostas. A verossimilhança após marginalizar $\boldsymbol{\gamma}$ continua sendo a da regressão com todos os coeficientes.
+Na formulação de George e McCulloch, uma vez fixado $\boldsymbol{\theta}$, os indicadores deixam de influenciar a distribuição das respostas. A verossimilhança após marginalizar $\boldsymbol{\gamma}$ continua sendo a da regressão com todos os coeficientes. Denotamos por $\phi(z;\mu,v)$ a densidade de uma normal com média $\mu$ e variância $v$, avaliada em $z$.
 
 \begin{equation}
   L(\boldsymbol{\theta})
@@ -390,7 +389,7 @@ A marginalização aparece na priori de $\boldsymbol{\beta}$. Para cada configur
   \label{eq:posteriori-mistura-normais}
 \end{equation}
 
-Com a priori independente, a soma em \eqref{eq:priori-marginal-normais} se separa em uma soma de dois termos para cada coeficiente. Ao expandir o produto, a escolha de um termo por coeficiente representa uma configuração $\mathbf{g}$, de modo que o produto reúne os $2^P$ termos da soma original. O mesmo vale para a priori uniforme sobre os modelos, que corresponde a $q_j=1/2$.
+Com a priori independente, a soma em \eqref{eq:priori-marginal-normais} se separa em uma soma de dois termos para cada coeficiente. O mesmo vale para a priori uniforme sobre os modelos, que corresponde a $q_j=1/2$.
 
 \begin{equation}
   p^\star(\boldsymbol{\beta})
@@ -505,7 +504,7 @@ O fator de Bayes de inclusão da covariável $j$ é a razão entre as chances de
   \label{eq:bf-inclusao}
 \end{equation}
 
-Nos resultados, as chances a posteriori são estimadas pela razão das médias das probabilidades condicionais de inclusão e de exclusão. Nos gráficos, as linhas de referência indicam as PIPs que correspondem aos valores de fator de Bayes escolhidos, considerando a probabilidade a priori de inclusão de cada covariável.
+Nos resultados, as chances a posteriori são estimadas pela razão das médias das probabilidades condicionais de inclusão e de exclusão. Nos painéis de PIPs da Figura~\ref{fig:diabetes-efeitos-indep}, as linhas de referência indicam as PIPs que correspondem aos valores de fator de Bayes escolhidos, considerando a probabilidade a priori de inclusão de cada covariável.
 
 \section{Otimização e paralelização}
 \label{sec:otimizacao-stan}
@@ -525,7 +524,7 @@ Na versão otimizada dessa formulação, reescrevemos a soma dos quadrados dos r
 
 O código pré-calcula $X^\top X$, $X^\top\mathbf{y}$, $X^\top\mathbf{1}_n$, $\mathbf{y}^\top\mathbf{y}$ e $\mathbf{1}_n^\top\mathbf{y}$. Também reúne em matrizes os pesos dos termos lineares e quadráticos para cada subconjunto. A cada avaliação, usa operações de matriz e vetor para obter a soma de quadrados de todos os subconjuntos em lote. Isso evita percorrer as $n$ observações para cada subconjunto a cada avaliação da densidade. O número de subconjuntos a avaliar continua sendo $2^P$.
 
-Na versão paralela dessa implementação, dividimos $\mathcal{G}$ em blocos disjuntos $\mathcal{G}_1,\ldots,\mathcal{G}_B$. Com \texttt{map\_rect}, cada bloco calcula em lote os termos $\log p(\mathbf{g})+\log L_{\mathbf{g}}(\boldsymbol{\theta})$ dos seus subconjuntos. A função \texttt{log\_sum\_exp} é usada dentro de cada bloco para obter
+Na versão paralela dessa implementação, dividimos $\mathcal{G}$ em blocos disjuntos $\mathcal{G}_1,\ldots,\mathcal{G}_B$. Com a função \texttt{map\_rect} do Stan, cada bloco calcula em lote os termos $\log p(\mathbf{g})+\log L_{\mathbf{g}}(\boldsymbol{\theta})$ dos seus subconjuntos. A função \texttt{log\_sum\_exp} é usada dentro de cada bloco para obter
 
 \[
   \log\!\left[
@@ -533,7 +532,7 @@ Na versão paralela dessa implementação, dividimos $\mathcal{G}$ em blocos dis
   \right].
 \]
 
-Por fim, aplicamos \texttt{log\_sum\_exp} aos valores devolvidos pelos blocos. Obtemos assim $\log L^\star(\boldsymbol{\theta})$, pois as contribuições dos blocos se somam na escala da verossimilhança.
+Por fim, aplicamos \texttt{log\_sum\_exp} aos valores devolvidos pelos blocos e obtemos assim $\log L^\star(\boldsymbol{\theta})$.
 
 Na formulação de George e McCulloch, a log-verossimilhança de \eqref{eq:verossimilhanca-mistura-normais} é uma soma sobre as observações. A versão com \texttt{reduce\_sum} divide as observações em blocos, soma as log-densidades em cada bloco e agrega os resultados. O cálculo da priori marginal é feito separadamente. Com essas variantes, o experimento de escalabilidade compara cinco implementações das duas formulações.
 
